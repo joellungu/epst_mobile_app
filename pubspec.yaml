@@ -68,14 +68,13 @@ dependencies:
   youtube_player_flutter: 
   youtube_player_iframe:
   url_launcher: ^6.3.1
-  flutter_isolate: 
   pdfx:
   syncfusion_flutter_pdfviewer:
   upgrader:
   local_auth: 
   intl:
   geolocator:
-  flutter_quill: ^11.4.2
+  flutter_quill: ^11.6.0
   mime: 
   record:
   syncfusion_flutter_charts: 
@@ -97,6 +96,9 @@ dependencies:
   open_file:
 
 dependency_overrides:
+  # Version locale compatible AGP 9 (proguard-android-optimize, namespace, lint)
+  flutter_inappwebview_android:
+    path: third_party/flutter_inappwebview_android
   #package_info_plus:
 
 dev_dependencies:

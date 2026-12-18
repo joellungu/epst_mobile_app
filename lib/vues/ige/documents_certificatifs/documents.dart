@@ -121,14 +121,16 @@ class _Documents extends State<Documents> {
                       Container(
                         height: 50,
                         width: 50,
+                        padding: const EdgeInsets.all(6),
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          image: const DecorationImage(
-                            image: ExactAssetImage(
-                              "assets/logo_min_edu_nc.png",
-                            ),
-                          ),
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(25),
                           //color: Colors.black,
+                        ),
+                        child: Image.asset(
+                          "assets/logo_min_edu_nc.png",
+                          fit: BoxFit.contain,
                         ),
                       ),
                     ],
@@ -241,14 +243,16 @@ class _Documents extends State<Documents> {
                       Container(
                         height: 50,
                         width: 50,
+                        padding: const EdgeInsets.all(6),
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          image: const DecorationImage(
-                            image: ExactAssetImage(
-                              "assets/logo_min_edu_nc.png",
-                            ),
-                          ),
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(25),
                           //color: Colors.black,
+                        ),
+                        child: Image.asset(
+                          "assets/logo_min_edu_nc.png",
+                          fit: BoxFit.contain,
                         ),
                       ),
                     ],

@@ -39,9 +39,7 @@ class _Transfere1 extends State<Transfere1> {
                 return Transfere2(
                     "${json.decode("${snapshot.data}")}", widget.listeFichier);
               } else {
-                return const Center(
-                  child: Text("Plainte envoyé!"),
-                );
+                return const VueFin(erreur: false);
               }
             } else {
               return const Center(
@@ -93,6 +91,26 @@ class Transfere2 extends StatefulWidget {
 class _Transfere2 extends State<Transfere2> {
   int t = 0;
   bool mx = true;
+  int _envoyes = 0;
+  bool _fini = false;
+  bool _erreur = false;
+
+  void _surProgression(bool ok) {
+    if (!mounted) return;
+    if (!ok) _erreur = true;
+    _envoyes++;
+    if (_envoyes >= widget.listeFichier.length) {
+      setState(() => _fini = true);
+      Timer(const Duration(seconds: 3), () {
+        if (mounted) {
+          Navigator.of(context).popUntil((r) => r.isFirst);
+        }
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
   Future<void> send() async {
     //String rep = await Connexion.enregistrementPiecejointe(
     //widget.piecejointeId, widget.listeFichier);
@@ -183,6 +201,9 @@ class _Transfere2 extends State<Transfere2> {
 
   @override
   Widget build(BuildContext context) {
+    if (_fini) {
+      return Scaffold(body: VueFin(erreur: _erreur));
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text("Envois piece jointe"),
@@ -211,6 +232,7 @@ class _Transfere2 extends State<Transfere2> {
                 (index) => ProgressionIndication(
                   widget.listeFichier[index],
                   widget.piecejointeId,
+                  onTermine: _surProgression,
                 ),
               ),
             ),
@@ -230,7 +252,9 @@ class _Transfere2 extends State<Transfere2> {
 class ProgressionIndication extends StatefulWidget {
   Map? e;
   String piecejointeId;
-  ProgressionIndication(this.e, this.piecejointeId, {Key? key})
+  final void Function(bool ok)? onTermine;
+  ProgressionIndication(this.e, this.piecejointeId,
+      {Key? key, this.onTermine})
       : super(key: key);
   @override
   State<StatefulWidget> createState() {
@@ -246,33 +270,25 @@ class _ProgressionIndication extends State<ProgressionIndication> {
   //
 
   send() async {
-    var res = await dio.post(
-      "${Connexion.lien}piecejointe/${widget.piecejointeId}/${widget.e!["type"]}",
-      data: widget.e!["data"],
-      onSendProgress: (int sent, int total) {
-        percentage = (sent / total * 100).toStringAsFixed(2);
-        pr = double.parse(percentage);
-        print("::::::::: $percentage ");
-        setState(() {
-          /*
-              progress = "$sent" +
-                  " Bytes of " "$total Bytes - " +
-                  percentage +
-                  " % uploaded";
-                  */
-          print(
-              "::::::::: $sent Bytes of $total Bytes - $percentage % uploaded");
-          //update the progress
-        });
-      },
-    );
-
-    if (res.statusCode == 200) {
-      print(res.toString());
-      //print response from server
-    } else {
-      print("Error during connection to server.");
+    bool ok = false;
+    try {
+      var res = await dio.post(
+        "${Connexion.lien}piecejointe/${widget.piecejointeId}/${widget.e!["type"]}",
+        data: widget.e!["data"],
+        onSendProgress: (int sent, int total) {
+          percentage = (sent / total * 100).toStringAsFixed(2);
+          pr = double.parse(percentage);
+          print("::::::::: $percentage ");
+          if (mounted) {
+            setState(() {});
+          }
+        },
+      );
+      ok = res.statusCode == 200 || res.statusCode == 201;
+    } catch (e) {
+      ok = false;
     }
+    widget.onTermine?.call(ok);
   }
 
   @override
@@ -323,6 +339,57 @@ class _ProgressionIndication extends State<ProgressionIndication> {
           ),
         )
       ],
+    );
+  }
+}
+
+class VueFin extends StatelessWidget {
+  final bool erreur;
+  const VueFin({Key? key, required this.erreur}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              erreur ? Icons.error_outline : Icons.check_circle_outline,
+              size: 90,
+              color: erreur ? Colors.red : Colors.green,
+            ),
+            const SizedBox(height: 20),
+            Text(
+              erreur
+                  ? "Certaines pièces n'ont pas pu être envoyées."
+                  : "Votre plainte a été envoyée avec succès !",
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              erreur
+                  ? "Vous pouvez réessayer depuis l'historique."
+                  : "Elle sera traitée dans le délai requis.",
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: Colors.black54),
+            ),
+            const SizedBox(height: 30),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(context).popUntil((r) => r.isFirst);
+              },
+              icon: const Icon(Icons.home_outlined),
+              label: const Text("Retour à l'accueil"),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

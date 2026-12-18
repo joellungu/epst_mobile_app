@@ -26,6 +26,8 @@
 	<string>La caméra permet de scanner votre QR-code scolaire et de diffuser les cours en direct.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Le microphone permet aux inspecteurs de présenter les cours en direct.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Votre position est utilisée uniquement avec votre accord pour localiser le lieu de la plainte déposée.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

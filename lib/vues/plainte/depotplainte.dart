@@ -8,6 +8,7 @@ import 'package:epst_app/vues/plainte/transsfere.dart';
 import 'package:get/get.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -29,14 +30,31 @@ class DepotPlainte extends StatefulWidget {
 
 class _DepotPlainte extends State<DepotPlainte> {
   bool exp = false;
-  TextEditingController deC = TextEditingController();
-  TextEditingController telephoneC = TextEditingController();
-  TextEditingController emailC = TextEditingController();
-  TextEditingController aC = TextEditingController();
-  TextEditingController messageC = TextEditingController();
+  final TextEditingController nomC = TextEditingController();
+  final TextEditingController postnomC = TextEditingController();
+  final TextEditingController prenomC = TextEditingController();
+  final TextEditingController telephoneC = TextEditingController();
+  final TextEditingController emailC = TextEditingController();
+  final TextEditingController etablissementC = TextEditingController();
+  final TextEditingController messageC = TextEditingController();
+
+  // Profil / sexe
+  String? sexe;
+  String? profil;
+
+  // Géolocalisation
+  Position? position;
+  bool chargementPosition = false;
+
+  final List<String> listeSexe = ["Masculin", "Féminin"];
+  final List<String> listeProfil = [
+    "Lui-même victime",
+    "Assistant victime",
+  ];
 
   int a = 0;
   int p = 0;
+  int pe = 0;
   var Fichier = "";
   List listeProvince = [
     "Bas-Uele",
@@ -66,6 +84,50 @@ class _DepotPlainte extends State<DepotPlainte> {
     "Tshopo",
     "Tshuapa",
   ];
+
+  // Provinces éducationnelles liées à chaque province administrative.
+  final Map<String, List<String>> provincesEducation = {
+    "Bas-Uele": ["Bas-Uele"],
+    "Equateur": ["Equateur 1", "Equateur 2"],
+    "Haut-Katanga": ["Haut-Katanga 1", "Haut-Katanga 2"],
+    "Haut-Lomami": ["Haut-Lomami 1", "Haut-Lomami 2"],
+    "Haut-Uele": ["Haut-Uele 1", "Haut-Uele 2"],
+    "Ituri": ["Ituri 1", "Ituri 2", "Ituri 3"],
+    "Kasaï": ["Kasaï 1", "Kasaï 2"],
+    "Kasaï central": ["Kasaï-Central 1", "Kasaï-Central 2"],
+    "Kasaï oriental": ["Kasaï-Oriental 1", "Kasaï-Oriental 2"],
+    "Kinshasa": [
+      "Kinshasa Tshangu",
+      "Kinshasa Lukunga",
+      "Kinshasa Funa",
+      "Kinshasa Mont-Amba",
+      "Kinshasa Plateau",
+    ],
+    "Kongo-Central": [
+      "Kongo Central 1",
+      "Kongo Central 2",
+      "Kongo Central 3",
+    ],
+    "Kwango": ["Kwango 1", "Kwango 2"],
+    "Kwilu": ["Kwilu 1", "Kwilu 2", "Kwilu 3"],
+    "Lomami": ["Lomami 1", "Lomami 2"],
+    "Lualaba": ["Lualaba 1", "Lualaba 2"],
+    "Mai-Ndombe": ["Mai-Ndombe 1", "Mai-Ndombe 2", "Mai-Ndombe 3"],
+    "Maniema": ["Maniema 1", "Maniema 2"],
+    "Mongala": ["Mongala 1", "Mongala 2"],
+    "Nord-Kivu": ["Nord-Kivu 1", "Nord-Kivu 2", "Nord-Kivu 3"],
+    "Nord-Ubangi": ["Nord-Ubangi 1", "Nord-Ubangi 2"],
+    "Sankuru": ["Sankuru 1", "Sankuru 2"],
+    "Sud-Kivu": ["Sud-Kivu 1", "Sud-Kivu 2", "Sud-Kivu 3"],
+    "Sud-Ubangi": ["Sud-Ubangi 1", "Sud-Ubangi 2"],
+    "Tanganyika": ["Tanganyika 1", "Tanganyika 2"],
+    "Tshopo": ["Tshopo 1", "Tshopo 2"],
+    "Tshuapa": ["Tshuapa 1", "Tshuapa 2"],
+  };
+
+  List<String> get listeProvinceEducation =>
+      provincesEducation[listeProvince[p]] ?? const [];
+
   //
   int ti = 0;
   //
@@ -88,12 +150,14 @@ class _DepotPlainte extends State<DepotPlainte> {
   //
   DepotController depotController = Get.find();
   //
+  final Color _primaire = const Color(0xFF0D47A1);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: Text(widget.titre!),
+        title: Text(widget.titre ?? "MGP"),
         actions: [
           PopupMenuButton(
             icon: const Icon(Icons.menu),
@@ -124,352 +188,148 @@ class _DepotPlainte extends State<DepotPlainte> {
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.only(
-            left: 10,
-            right: 10,
-            top: 20,
+            left: 12,
+            right: 12,
+            top: 16,
+            bottom: 30,
           ),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                controller: deC,
-                decoration: InputDecoration(
-                  //prefixIcon: Text("De:"),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                      color: Colors.blue,
+              _banniere(),
+              const SizedBox(height: 16),
+              _titreSection("Identité du plaignant", Icons.person_outline),
+              const SizedBox(height: 10),
+              _champ(nomC, "Nom", Icons.person),
+              const SizedBox(height: 10),
+              _champ(postnomC, "Post-nom", Icons.person_outline),
+              const SizedBox(height: 10),
+              _champ(prenomC, "Prénom", Icons.badge_outlined),
+              const SizedBox(height: 12),
+              _choix(
+                label: "Sexe",
+                valeurs: listeSexe,
+                selection: sexe,
+                onSelected: (v) {
+                  setState(() => sexe = v);
+                },
+              ),
+              const SizedBox(height: 20),
+              _titreSection("Coordonnées", Icons.contact_phone_outlined),
+              const SizedBox(height: 10),
+              _champ(
+                telephoneC,
+                "Téléphone",
+                Icons.phone,
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 10),
+              _champ(
+                emailC,
+                "Email (optionnel)",
+                Icons.email_outlined,
+                keyboardType: TextInputType.emailAddress,
+              ),
+              const SizedBox(height: 10),
+              _champ(
+                etablissementC,
+                "Établissement (école, ministère, etc.) - optionnel",
+                Icons.school_outlined,
+              ),
+              const SizedBox(height: 12),
+              _choix(
+                label: "Profil du plaignant",
+                valeurs: listeProfil,
+                selection: profil,
+                onSelected: (v) {
+                  setState(() => profil = v);
+                },
+              ),
+              const SizedBox(height: 20),
+              _titreSection("Localisation", Icons.location_on_outlined),
+              const SizedBox(height: 10),
+              _dropdown<int>(
+                label: "Province",
+                prefix: Icons.map_outlined,
+                value: p,
+                items: List.generate(
+                  listeProvince.length,
+                  (index) => DropdownMenuItem<int>(
+                    value: index,
+                    child: Text(
+                      listeProvince[index],
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  label: const Text("De:"),
-                  //prefixText: "De: "
                 ),
+                onChanged: (value) {
+                  setState(() {
+                    p = value ?? 0;
+                    pe = 0;
+                  });
+                },
               ),
-              const SizedBox(
-                height: 10,
-              ),
-              TextField(
-                controller: telephoneC,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                    //prefixIcon: Text("Téléphone:"),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(
-                        color: Colors.blue,
-                      ),
-                    ),
-                    label: const Text("Téléphone:")
-                    //prefixText: "De: "
-                    ),
-              ),
-              const SizedBox(
-                height: 10,
-              ),
-              TextField(
-                controller: emailC,
-                decoration: InputDecoration(
-                  //prefixIcon: Text("Email:"),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                      color: Colors.blue,
+              const SizedBox(height: 10),
+              _dropdown<int>(
+                label: "Province éducation",
+                prefix: Icons.account_balance_outlined,
+                value:
+                    pe < listeProvinceEducation.length ? pe : 0,
+                items: List.generate(
+                  listeProvinceEducation.length,
+                  (index) => DropdownMenuItem<int>(
+                    value: index,
+                    child: Text(
+                      listeProvinceEducation[index],
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  label: const Text("Email:"),
-                  //prefixText: "De: "
                 ),
+                onChanged: (value) {
+                  setState(() {
+                    pe = value ?? 0;
+                  });
+                },
               ),
-              // const SizedBox(
-              //   height: 10,
-              // ),
-              // TextField(
-              //   controller: aC,
-              //   decoration: InputDecoration(
-              //     //prefixIcon: Text("Email:"),
-              //     border: OutlineInputBorder(
-              //       borderRadius: BorderRadius.circular(10),
-              //       borderSide: BorderSide(
-              //         color: Colors.blue,
-              //       ),
-              //     ),
-              //     label: Text("À:"),
-              //     //prefixText: "De: "
-              //   ),
-              // ),
-              const SizedBox(
-                height: 10,
-              ),
-              Card(
-                elevation: 0,
-                margin: const EdgeInsets.all(0),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: const BorderSide(color: Colors.grey),
-                ),
-                child: Container(
-                  height: 50,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      const Text("  Province:"),
-                      const SizedBox(
-                        width: 20,
-                      ),
-                      Expanded(
-                        flex: 1,
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButtonFormField<int>(
-                            value: p,
-                            onChanged: (value) {
-                              value = p;
-                            },
-                            items: List.generate(
-                              listeProvince.length,
-                              (index) {
-                                return DropdownMenuItem(
-                                  value: index,
-                                  child: Text(listeProvince[index]),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                      )
-                    ],
+              const SizedBox(height: 20),
+              _titreSection("Géolocalisation (optionnel)", Icons.my_location),
+              const SizedBox(height: 10),
+              _carteGeolocalisation(),
+              const SizedBox(height: 20),
+              _titreSection("Objet de la plainte", Icons.assignment_outlined),
+              const SizedBox(height: 10),
+              _dropdown<int>(
+                label: "Thématique",
+                prefix: Icons.category_outlined,
+                value: a,
+                items: List.generate(
+                  listeTiquet.length,
+                  (index) => DropdownMenuItem<int>(
+                    value: index,
+                    child: Text(
+                      listeTiquet[index],
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
+                onChanged: (value) {
+                  setState(() {
+                    a = value ?? 0;
+                  });
+                },
               ),
-              const SizedBox(
-                height: 20,
-              ),
-              Card(
-                elevation: 0,
-                margin: const EdgeInsets.all(0),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: const BorderSide(color: Colors.grey),
-                ),
-                child: Container(
-                  height: 50,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      const Text(
-                        "  Thématique:",
-                        style: TextStyle(fontSize: 10),
-                      ),
-                      const SizedBox(
-                        width: 20,
-                      ),
-                      Expanded(
-                        flex: 1,
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButtonFormField<int>(
-                            value: a,
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.black),
-                            isExpanded: true,
-                            onChanged: (value) {
-                              a = value as int;
-                              print("le id: $a");
-                            },
-                            items: List.generate(
-                              listeTiquet.length,
-                              (index) {
-                                return DropdownMenuItem(
-                                  value: index,
-                                  child: Text(listeTiquet[index]),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                      )
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(
-                height: 20,
-              ),
-              Card(
-                elevation: 0,
-                //margin: const EdgeInsets.all(10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: const BorderSide(
-                    color: Colors.grey,
-                    width: 1,
-                  ),
-                ),
-                child: SizedBox(
-                  height: MediaQuery.of(context).size.height / 2.5,
-                  child: Column(
-                    children: [
-                      Expanded(
-                        flex: 8,
-                        child: TextField(
-                          controller: messageC,
-                          //maxLength: 10,
-                          maxLines: 5,
-                          decoration: const InputDecoration(
-                            hintText: "  Message",
-                            border: InputBorder.none,
-                            //prefixText: "De: "
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 3,
-                        child: Container(
-                          height: 50,
-                          padding: const EdgeInsets.only(right: 10),
-                          alignment: Alignment.centerRight,
-                          decoration: const BoxDecoration(
-                            //color: Colors.yellow,
-                            borderRadius: BorderRadius.only(
-                              bottomLeft: Radius.circular(10),
-                              bottomRight: Radius.circular(10),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              Expanded(
-                                flex: 7,
-                                child: Container(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(Fichier),
-                                ),
-                              ),
-                              InkWell(
-                                onTap: () async {
-                                  bool v1 = await Permission.storage.isGranted;
-                                  bool v2 = await Permission
-                                      .manageExternalStorage.isGranted;
-                                  //
-
-                                  //
-                                  var status =
-                                      await Permission.storage.request();
-
-/**
- *                                    status.isDenied ||
-                                      status.isLimited ||
-                                      status.isRestricted
- */
-                                  if (true) {
-                                    // Demander la permission
-
-                                    //
-                                    bool cc1 = await Permission.storage
-                                        .request()
-                                        .isGranted;
-                                    //
-                                    bool cc2 = true;
-                                    // await Permission.manageExternalStorage
-                                    //     .request()
-                                    //     .isGranted;
-                                    //
-                                    //cc1 || cc2
-                                    if (true) {
-                                      // do something
-                                      FilePickerResult? result =
-                                          await FilePicker.platform
-                                              .pickFiles(allowMultiple: false);
-                                      if (result != null) {
-                                        List<File> files = result.paths
-                                            .map((path) => File(path!))
-                                            .toList();
-                                        files.forEach((element) async {
-                                          //
-                                          List<String> extT =
-                                              element.path.split(".");
-                                          String ext = extT.last;
-                                          String name = extT.first;
-                                          Uint8List l =
-                                              await element.readAsBytes();
-                                          //
-                                          listeFichierSave.add(element.path);
-                                          //
-                                          depotController.listeFichier.add(
-                                            {
-                                              "length": l.length,
-                                              "data": l,
-                                              "type": ext,
-                                              "name": name,
-                                            },
-                                          );
-                                        });
-                                        setState(() {});
-                                      }
-                                    } else {
-                                      //await openAppSettings();
-                                      Get.snackbar("Oups",
-                                          "Nous ne pouvons lire vos fichiers.");
-                                      status =
-                                          await Permission.storage.request();
-                                    }
-                                    //
-                                  } else {
-                                    //await openAppSettings();
-                                    Get.snackbar("Oups",
-                                        "Permission de lire vos fichiers réffusé.!!!");
-                                    status = await Permission.storage.request();
-                                  }
-                                  //
-                                },
-                                child: Container(
-                                  height: 40,
-                                  width: 200,
-                                  decoration: BoxDecoration(
-                                    color: Colors.transparent,
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        "Joindre un document",
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.blue.shade900,
-                                        ),
-                                      ),
-                                      const Icon(
-                                        Icons.attach_file,
-                                      )
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(
-                height: 20,
-              ),
+              const SizedBox(height: 20),
+              _zoneMessage(context),
+              const SizedBox(height: 16),
               Obx(
                 () => Column(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children:
                       List.generate(depotController.listeFichier.length, (x) {
                     return ListTile(
+                      dense: true,
                       leading: const Icon(Icons.file_present),
-                      title: Text("Piece n° $x"),
+                      title: Text("Pièce n° ${x + 1}"),
                       trailing: IconButton(
                         onPressed: () {
                           //
@@ -485,148 +345,31 @@ class _DepotPlainte extends State<DepotPlainte> {
                   }),
                 ),
               ),
-              const SizedBox(
-                height: 20,
-              ),
+              const SizedBox(height: 20),
               ElevatedButton(
-                onPressed: () async {
-                  if (deC.text.isEmpty) {
-                    messageErreur(
-                        "Erreur", "Veuillez remplire le champ provenance");
-                  } else if (telephoneC.text.isEmpty) {
-                    messageErreur(
-                        "Erreur", "Veuillez remplire le champ téléphone");
-                  } else if (emailC.text.isEmpty) {
-                    messageErreur("Erreur", "Veuillez remplire le champ email");
-                  } else if (messageC.text.isEmpty) {
-                    messageErreur(
-                        "Erreur", "Veuillez remplire le champ message");
-                  } else {
-                    var connectivityResult =
-                        await (Connectivity().checkConnectivity());
-                    //
-                    if (connectivityResult
-                            .contains(ConnectivityResult.mobile) ||
-                        connectivityResult.contains(ConnectivityResult.wifi)) {
-                      // I am connected to a mobile network. I am connected to a wifi network.
-                      //
-                      Map<String, dynamic> utilisateur = {
-                        "envoyeur": deC.text,
-                        "telephone": telephoneC.text,
-                        "email": emailC.text,
-                        "destinateur": aC.text,
-                        "id_tiquet": a,
-                        "message": messageC.text,
-                        "id_statut": 0,
-                        "piecejointe_id": "",
-                        "reference": getReference(),
-                        "date": "${DateTime.now()}",
-                        "province": "${listeProvince[p]}",
-                        "envoyer": "oui"
-                      };
-
-                      deC.clear();
-                      telephoneC.clear();
-                      emailC.clear();
-                      aC.clear();
-                      messageC.clear();
-                      a = 0;
-                      p = 0;
-                      print("_____________________: $utilisateur");
-                      List<Map<String, dynamic>> l = [];
-                      //____________________________________________________________
-                      for (var element in depotController.listeFichier) {
-                        Map<String, dynamic> e = element;
-                        l.add(e);
-                      }
-                      //____________________________________________________________
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) {
-                            return Transfere1(utilisateur, l);
-                          },
-                        ),
-                      );
-                      depotController.listeFichier.clear();
-                    } else {
-                      //
-                      var box = GetStorage();
-                      //
-                      List<Map<String, dynamic>> l = [];
-                      //____________________________________________________________
-                      for (var element in depotController.listeFichier) {
-                        Map<String, dynamic> e = element;
-                        l.add(e);
-                      }
-
-                      var ref = getReference();
-                      Map<String, dynamic> utilisateur = {
-                        "envoyeur": deC.text,
-                        "telephone": telephoneC.text,
-                        "email": emailC.text,
-                        "destinateur": aC.text,
-                        "id_tiquet": a,
-                        "message": messageC.text,
-                        "id_statut": 0,
-                        "piecejointe_id": "",
-                        "reference": ref,
-                        "date": "${DateTime.now()}",
-                        "province": "${listeProvince[p]}",
-                        "envoyer": "non"
-                      };
-
-                      deC.clear();
-                      telephoneC.clear();
-                      emailC.clear();
-                      aC.clear();
-                      messageC.clear();
-                      a = 0;
-                      p = 0;
-                      print("_____________________: $utilisateur");
-                      //____________________________________________________________
-                      //____________________________________________________________
-                      //
-                      Historique historique = Historique();
-                      //
-                      Database db = await historique.openDB();
-                      db.insert("historique", utilisateur);
-                      //[utilisateur]
-                      //Très important pour envoyer les fichiers plus tard je n'enregistre que les paths de ces fichiers !
-                      box.write(ref, listeFichierSave);
-                      //
-                      //listeFichierSave.addAll(l);
-                      depotController.listeFichier.clear();
-                      l.clear();
-                      //
-                      showDialog(
-                        context: context,
-                        builder: (context) {
-                          return AlertDialog(
-                            title: const Text("Plainte enregitré"),
-                            content: const Text(
-                                "Cliquez dans historique en haut à droit pour l'envoyer."),
-                            actions: [
-                              IconButton(
-                                onPressed: () {
-                                  Navigator.of(context).pop();
-                                },
-                                icon: const Icon(Icons.check),
-                              ),
-                            ],
-                          );
-                        },
-                      );
-                    }
-                  }
-                },
-                child: Container(
-                  alignment: Alignment.center,
-                  height: 40,
-                  child: const Text("Envoyer"),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _primaire,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
-              ),
-              const SizedBox(
-                height: 30,
+                onPressed: () => _envoyer(context),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.send),
+                    SizedBox(width: 8),
+                    Text(
+                      "Envoyer la plainte",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -635,8 +378,593 @@ class _DepotPlainte extends State<DepotPlainte> {
     );
   }
 
+  //============================================================
+  // Widgets du formulaire
+  //============================================================
+
+  Widget _banniere() {
+    return Card(
+      elevation: 0,
+      color: _primaire.withOpacity(0.06),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: _primaire.withOpacity(0.25)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              height: 46,
+              width: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _primaire,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.report_problem_outlined,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Mécanisme de Gestion des Plaintes",
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 3),
+                  Text(
+                    "Remplissez le formulaire ci-dessous. Les champs marqués "
+                    "« optionnel » ne sont pas obligatoires.",
+                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _titreSection(String titre, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: _primaire),
+        const SizedBox(width: 8),
+        Text(
+          titre,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: _primaire,
+          ),
+        ),
+      ],
+    );
+  }
+
+  InputDecoration _decoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, size: 20),
+      filled: true,
+      fillColor: Colors.grey.shade50,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: _primaire, width: 1.4),
+      ),
+    );
+  }
+
+  Widget _champ(
+    TextEditingController controller,
+    String label,
+    IconData icon, {
+    TextInputType? keyboardType,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      decoration: _decoration(label, icon),
+    );
+  }
+
+  Widget _choix({
+    required String label,
+    required List<String> valeurs,
+    required String? selection,
+    required ValueChanged<String> onSelected,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 6),
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Colors.black54,
+            ),
+          ),
+        ),
+        Wrap(
+          spacing: 10,
+          children: List.generate(valeurs.length, (index) {
+            final valeur = valeurs[index];
+            final actif = selection == valeur;
+            return ChoiceChip(
+              label: Text(valeur),
+              selected: actif,
+              selectedColor: _primaire.withOpacity(0.15),
+              labelStyle: TextStyle(
+                color: actif ? _primaire : Colors.black87,
+                fontWeight: actif ? FontWeight.bold : FontWeight.normal,
+              ),
+              onSelected: (_) => onSelected(valeur),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _dropdown<T>({
+    required String label,
+    required IconData prefix,
+    required T value,
+    required List<DropdownMenuItem<T>> items,
+    required ValueChanged<T?> onChanged,
+  }) {
+    return DropdownButtonFormField<T>(
+      value: value,
+      isExpanded: true,
+      decoration: _decoration(label, prefix),
+      onChanged: onChanged,
+      items: items,
+    );
+  }
+
+  Widget _zoneMessage(BuildContext context) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: Colors.grey.shade300),
+      ),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height / 3,
+        child: Column(
+          children: [
+            Expanded(
+              flex: 8,
+              child: TextField(
+                controller: messageC,
+                maxLines: null,
+                expands: false,
+                minLines: 5,
+                textAlignVertical: TextAlignVertical.top,
+                decoration: const InputDecoration(
+                  labelText: "Message",
+                  alignLabelWithHint: true,
+                  prefixIcon: Padding(
+                    padding: EdgeInsets.only(bottom: 60),
+                    child: Icon(Icons.message_outlined, size: 20),
+                  ),
+                  contentPadding: EdgeInsets.all(12),
+                  border: InputBorder.none,
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              flex: 3,
+              child: Container(
+                height: 50,
+                padding: const EdgeInsets.only(right: 10),
+                alignment: Alignment.centerRight,
+                decoration: const BoxDecoration(
+                  borderRadius: BorderRadius.only(
+                    bottomLeft: Radius.circular(10),
+                    bottomRight: Radius.circular(10),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    Expanded(
+                      flex: 7,
+                      child: Container(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          Fichier,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () async {
+                        await _choisirFichier();
+                      },
+                      child: Container(
+                        height: 40,
+                        width: 200,
+                        alignment: Alignment.center,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Text(
+                              "Joindre un document",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blue.shade900,
+                              ),
+                            ),
+                            const Icon(Icons.attach_file),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _carteGeolocalisation() {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: Colors.grey.shade300),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.place_outlined, color: _primaire, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    position == null
+                        ? "Aucune position enregistrée"
+                        : "Latitude : ${position!.latitude.toStringAsFixed(6)}\n"
+                            "Longitude : ${position!.longitude.toStringAsFixed(6)}",
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: position == null
+                          ? Colors.black54
+                          : Colors.black87,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+                if (position != null)
+                  IconButton(
+                    tooltip: "Retirer la position",
+                    onPressed: () {
+                      setState(() => position = null);
+                    },
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: chargementPosition ? null : _demanderPosition,
+                icon: chargementPosition
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        position == null
+                            ? Icons.my_location
+                            : Icons.refresh,
+                        size: 20,
+                      ),
+                label: Text(
+                  chargementPosition
+                      ? "Localisation en cours..."
+                      : position == null
+                          ? "Obtenir ma position"
+                          : "Actualiser ma position",
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              "Votre position n'est récupérée qu'avec votre accord.",
+              style: TextStyle(fontSize: 11, color: Colors.black45),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _demanderPosition() async {
+    // Accord explicite de l'utilisateur avant toute récupération.
+    final accord = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Géolocalisation"),
+          content: const Text(
+            "Autorisez-vous l'application à récupérer votre position afin de "
+            "localiser le lieu de la plainte ? Cette information reste "
+            "optionnelle.",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text("Refuser"),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text("Autoriser"),
+            ),
+          ],
+        );
+      },
+    );
+    if (accord != true) return;
+
+    setState(() => chargementPosition = true);
+    try {
+      bool serviceActif = await Geolocator.isLocationServiceEnabled();
+      if (!serviceActif) {
+        setState(() => chargementPosition = false);
+        Get.snackbar("Géolocalisation",
+            "Le service de localisation est désactivé sur votre appareil.");
+        return;
+      }
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        setState(() => chargementPosition = false);
+        Get.snackbar(
+            "Géolocalisation", "Permission de localisation refusée.");
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 20),
+      );
+      setState(() {
+        position = pos;
+        chargementPosition = false;
+      });
+    } catch (e) {
+      setState(() => chargementPosition = false);
+      Get.snackbar(
+          "Géolocalisation", "Impossible d'obtenir votre position.");
+    }
+  }
+
+  Future<void> _choisirFichier() async {
+    await Permission.storage.request();
+    //
+    FilePickerResult? result =
+        await FilePicker.platform.pickFiles(allowMultiple: false);
+    if (result != null) {
+      List<File> files =
+          result.paths.map((path) => File(path!)).toList();
+      files.forEach((element) async {
+        List<String> extT = element.path.split(".");
+        String ext = extT.last;
+        String name = extT.first;
+        Uint8List l = await element.readAsBytes();
+        //
+        listeFichierSave.add(element.path);
+        //
+        depotController.listeFichier.add(
+          {
+            "length": l.length,
+            "data": l,
+            "type": ext,
+            "name": name,
+          },
+        );
+      });
+      setState(() {});
+    }
+  }
+
+  //============================================================
+  // Soumission
+  //============================================================
+
+  Future<void> _envoyer(BuildContext context) async {
+    if (nomC.text.trim().isEmpty) {
+      messageErreur("Erreur", "Veuillez renseigner le nom du plaignant");
+    } else if (postnomC.text.trim().isEmpty) {
+      messageErreur("Erreur", "Veuillez renseigner le post-nom du plaignant");
+    } else if (prenomC.text.trim().isEmpty) {
+      messageErreur("Erreur", "Veuillez renseigner le prénom du plaignant");
+    } else if (sexe == null) {
+      messageErreur("Erreur", "Veuillez choisir le sexe du plaignant");
+    } else if (telephoneC.text.trim().isEmpty) {
+      messageErreur("Erreur", "Veuillez remplir le champ téléphone");
+    } else if (emailC.text.trim().isNotEmpty &&
+        !_emailValide(emailC.text.trim())) {
+      messageErreur("Erreur", "Veuillez saisir une adresse email valide");
+    } else if (profil == null) {
+      messageErreur("Erreur", "Veuillez choisir le profil du plaignant");
+    } else if (listeProvinceEducation.isEmpty) {
+      messageErreur("Erreur", "Veuillez choisir une province éducation");
+    } else if (messageC.text.trim().isEmpty) {
+      messageErreur("Erreur", "Veuillez remplir le champ message");
+    } else {
+      final envoyeur =
+          "${nomC.text.trim()} ${postnomC.text.trim()} ${prenomC.text.trim()}"
+              .trim();
+      final provinceEducation = listeProvinceEducation.length > pe
+          ? listeProvinceEducation[pe]
+          : listeProvinceEducation.first;
+
+      var connectivityResult = await (Connectivity().checkConnectivity());
+      //
+      if (connectivityResult.contains(ConnectivityResult.mobile) ||
+          connectivityResult.contains(ConnectivityResult.wifi)) {
+        //
+        Map<String, dynamic> utilisateur = {
+          "nom": nomC.text.trim(),
+          "postnom": postnomC.text.trim(),
+          "prenom": prenomC.text.trim(),
+          "envoyeur": envoyeur,
+          "sexe": sexe,
+          "etablissement": etablissementC.text.trim(),
+          "profil": profil,
+          "telephone": telephoneC.text.trim(),
+          "email": emailC.text.trim(),
+          "destinateur": "",
+          "id_tiquet": a,
+          "message": messageC.text,
+          "id_statut": 0,
+          "piecejointe_id": "",
+          "reference": getReference(),
+          "date": "${DateTime.now()}",
+          "province": "${listeProvince[p]}",
+          "province_education": provinceEducation,
+          "latitude": position?.latitude ?? 0.0,
+          "longitude": position?.longitude ?? 0.0,
+          "envoyer": "oui"
+        };
+
+        _reinitialiser();
+        List<Map<String, dynamic>> l = [];
+        for (var element in depotController.listeFichier) {
+          l.add(element);
+        }
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) {
+              return Transfere1(utilisateur, l);
+            },
+          ),
+        );
+        depotController.listeFichier.clear();
+      } else {
+        //
+        var box = GetStorage();
+        //
+        List<Map<String, dynamic>> l = [];
+        for (var element in depotController.listeFichier) {
+          l.add(element);
+        }
+
+        var ref = getReference();
+        Map<String, dynamic> utilisateur = {
+          "nom": nomC.text.trim(),
+          "postnom": postnomC.text.trim(),
+          "prenom": prenomC.text.trim(),
+          "envoyeur": envoyeur,
+          "sexe": sexe,
+          "etablissement": etablissementC.text.trim(),
+          "profil": profil,
+          "telephone": telephoneC.text.trim(),
+          "email": emailC.text.trim(),
+          "destinateur": "",
+          "id_tiquet": a,
+          "message": messageC.text,
+          "id_statut": 0,
+          "piecejointe_id": "",
+          "reference": ref,
+          "date": "${DateTime.now()}",
+          "province": "${listeProvince[p]}",
+          "province_education": provinceEducation,
+          "latitude": position?.latitude ?? 0.0,
+          "longitude": position?.longitude ?? 0.0,
+          "envoyer": "non"
+        };
+
+        _reinitialiser();
+        //
+        Historique historique = Historique();
+        //
+        Database db = await historique.openDB();
+        db.insert("historique", utilisateur);
+        // Très important pour envoyer les fichiers plus tard : paths uniquement
+        box.write(ref, listeFichierSave);
+        //
+        depotController.listeFichier.clear();
+        l.clear();
+        //
+        showDialog(
+          context: context,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text("Plainte enregistrée"),
+              content: const Text(
+                  "Cliquez dans historique en haut à droite pour l'envoyer."),
+              actions: [
+                IconButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  icon: const Icon(Icons.check),
+                ),
+              ],
+            );
+          },
+        );
+      }
+    }
+  }
+
+  void _reinitialiser() {
+    nomC.clear();
+    postnomC.clear();
+    prenomC.clear();
+    telephoneC.clear();
+    emailC.clear();
+    etablissementC.clear();
+    messageC.clear();
+    sexe = null;
+    profil = null;
+    a = 0;
+    p = 0;
+    pe = 0;
+    position = null;
+    listeFichierSave.clear();
+  }
+
+  bool _emailValide(String e) {
+    return RegExp(r'^[\w\.\-]+@[\w\-]+\.[\w\.\-]+$').hasMatch(e);
+  }
+
   messageErreur(String titre, String message) {
-    //GetSnackBar(title: titre, message: message);
     showDialog(
       context: context,
       builder: (context) {

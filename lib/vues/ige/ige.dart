@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:epst_app/vues/documents_officiels/arretes_ministeriel.dart';
 import 'package:epst_app/vues/documents_officiels/message_phonique.dart';
 import 'package:epst_app/vues/documents_officiels/notes_circulaire.dart';
@@ -31,20 +33,26 @@ class Ige extends StatefulWidget {
 class _Ige extends State<Ige> {
   //
   bool _isConnected = false;
-  late Connectivity _connectivity;
-  late final Stream<ConnectivityResult> _stream;
+  late final Connectivity _connectivity;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   //
 
   Future<void> _checkConnection() async {
     final results = await _connectivity.checkConnectivity();
-    final connected = results.any((r) => r != ConnectivityResult.none);
-    setState(() => _isConnected = connected);
+    if (!mounted) return;
+    _updateConnectionStatus(results);
 
     // On écoute les changements en direct
-    _connectivity.onConnectivityChanged.listen((results) {
-      final connected = results.any((r) => r != ConnectivityResult.none);
-      setState(() => _isConnected = connected);
-    });
+    await _connectivitySubscription?.cancel();
+    _connectivitySubscription =
+        _connectivity.onConnectivityChanged.listen(_updateConnectionStatus);
+  }
+
+  void _updateConnectionStatus(List<ConnectivityResult> results) {
+    if (!mounted) return;
+    final connected = results.any((r) => r != ConnectivityResult.none);
+    if (_isConnected == connected) return;
+    setState(() => _isConnected = connected);
   }
 
   //
@@ -54,9 +62,12 @@ class _Ige extends State<Ige> {
     // "Palmarès exetat", //Get.to(const DemandePalmares());
     "Identification epreuves certificative", //Get.to(Identification(
     //  titre: "Identification epreuves certificative"));
-    "Identification SERNIE", //Get.to(Sernie(titre: "Identification SERNIE"));
-    "Transfère élève", //Get.to(Transfere(titre: "Demande de transfère",));
-    "Identification école", //Get.to(AttestationReussit(titre: "Attestation de réussite"));
+    // Masqué temporairement : deviendra "Demande de certification Microsoft"
+    // "Identification SERNIE",
+    // Masqué temporairement
+    // "Transfère élève",
+    // Masqué temporairement : deviendra "Demande agrément école"
+    // "Identification école",
     "M.E.S.P", //Get.to(Mutuelle(titre: "Mutuelle"));
     //"",
   ];
@@ -64,9 +75,9 @@ class _Ige extends State<Ige> {
   // Icônes distinctes et cohérentes avec chaque service ci-dessus
   final List<IconData> serviceIcons = [
     Icons.badge_outlined,
-    Icons.fingerprint_outlined,
-    Icons.swap_horiz_outlined,
-    Icons.home_work_outlined,
+    // Icons.fingerprint_outlined, // Identification SERNIE
+    // Icons.swap_horiz_outlined, // Transfère élève
+    // Icons.home_work_outlined, // Identification école
     Icons.health_and_safety_outlined,
   ];
   //
@@ -89,10 +100,17 @@ class _Ige extends State<Ige> {
   //
   @override
   void initState() {
+    super.initState();
     //
     _connectivity = Connectivity();
     //
     _checkConnection();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySubscription?.cancel();
+    super.dispose();
   }
 
   //
@@ -133,20 +151,6 @@ class _Ige extends State<Ige> {
                         titre: "Identification epreuves certificative"));
                   }
                   if (s == 1) {
-                    Get.to(Sernie(titre: "Identification SERNIE"));
-                  }
-                  if (s == 2) {
-                    Get.to(Transfere(
-                      titre: "Demande de transfère",
-                    ));
-                  }
-                  if (s == 3) {
-                    Get.to(AttestationReussit(
-                      titre: "Attestation de réussite",
-                      localData: _isConnected,
-                    ));
-                  }
-                  if (s == 4) {
                     Get.to(Mutuelle(titre: "Mutuelle"));
                   }
                 },
@@ -214,9 +218,5 @@ class _Ige extends State<Ige> {
     );
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
 //
 }

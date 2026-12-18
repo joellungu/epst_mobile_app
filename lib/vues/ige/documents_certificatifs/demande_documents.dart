@@ -6,6 +6,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:epst_app/main.dart';
 import 'package:epst_app/vues/ige/recherche_annee.dart';
 import 'package:epst_app/vues/ige/recherche_ecole.dart';
+import 'package:epst_app/widgets/demande_form_style.dart';
 import 'package:epst_app/widgets/paiement.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -40,9 +41,14 @@ class _DemandeDocument extends State<DemandeDocument> {
             widget.titre!,
             style: const TextStyle(
               fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: kDemandePrimaire,
             ),
           ),
           bottom: const TabBar(
+            indicatorColor: kDemandePrimaire,
+            labelColor: kDemandePrimaire,
+            labelStyle: TextStyle(fontWeight: FontWeight.bold),
             tabs: [
               Tab(
                 text: "Formulaire composé",

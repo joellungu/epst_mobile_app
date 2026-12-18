@@ -352,15 +352,16 @@ class DetailsSG extends StatelessWidget {
           backgroundColor: Colors.grey.shade200,
           items: const [
             BottomNavigationBarItem(
-                icon: Icon(Icons.mode_edit_rounded), label: "DETAILS"),
+                icon: Icon(Icons.info_outline), label: "DETAILS"),
             BottomNavigationBarItem(
-                icon: Icon(Icons.mode_edit_rounded), label: "DEPARTEMENTS"),
+                icon: Icon(Icons.apartment_outlined), label: "DEPARTEMENTS"),
             BottomNavigationBarItem(
-                icon: Icon(Icons.edit_document), label: "ARRETS"),
+                icon: Icon(Icons.description_outlined), label: "ARRETS"),
             BottomNavigationBarItem(
-                icon: Icon(Icons.text_fields), label: "ATT. & MISSION"),
+                icon: Icon(Icons.assignment_outlined),
+                label: "ATT. & MISSION"),
             BottomNavigationBarItem(
-                icon: Icon(Icons.work), label: "REALISATIONS"),
+                icon: Icon(Icons.check_circle_outline), label: "REALISATIONS"),
             BottomNavigationBarItem(
                 icon: Icon(Icons.history), label: "HISTORIQUES"),
           ],

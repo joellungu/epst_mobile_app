@@ -56,66 +56,22 @@ class _HistoriqueSend extends State<HistoriqueSend> {
       body: ListView(
         padding: const EdgeInsets.all(5),
         children: [
-          Text.rich(
-            TextSpan(
-              text: "De: ",
-              style: st,
-              children: [
-                TextSpan(
-                  text: "${widget.pl['envoyeur']}",
-                  style: st2,
-                ),
-              ],
-            ),
-          ),
-          Text.rich(
-            TextSpan(
-              text: "Téléphone: ",
-              style: st,
-              children: [
-                TextSpan(
-                  text: "${widget.pl['telephone']}",
-                  style: st2,
-                ),
-              ],
-            ),
-          ),
-          Text.rich(
-            TextSpan(
-              text: "Email: ",
-              style: st,
-              children: [
-                TextSpan(
-                  text: "${widget.pl['email']}",
-                  style: st2,
-                ),
-              ],
-            ),
-          ),
-          Text.rich(
-            TextSpan(
-              text: "À: ",
-              style: st,
-              children: [
-                TextSpan(
-                  text: "${widget.pl['destinateur']}",
-                  style: st2,
-                ),
-              ],
-            ),
-          ),
-          Text.rich(
-            TextSpan(
-              text: "Message: \n",
-              style: st,
-              children: [
-                TextSpan(
-                  text: "${widget.pl['message']}\n",
-                  style: st2,
-                ),
-              ],
-            ),
-          ),
+          _info(
+              "Plaignant",
+              "${widget.pl['nom'] ?? ''} ${widget.pl['postnom'] ?? ''} ${widget.pl['prenom'] ?? ''}"
+                      .trim()
+                      .isEmpty
+                  ? "${widget.pl['envoyeur'] ?? ''}"
+                  : "${widget.pl['nom'] ?? ''} ${widget.pl['postnom'] ?? ''} ${widget.pl['prenom'] ?? ''}"),
+          _info("Sexe", "${widget.pl['sexe'] ?? ''}"),
+          _info("Établissement", "${widget.pl['etablissement'] ?? ''}"),
+          _info("Profil", "${widget.pl['profil'] ?? ''}"),
+          _info("Téléphone", "${widget.pl['telephone'] ?? ''}"),
+          _info("Email", "${widget.pl['email'] ?? ''}"),
+          _info("Province", "${widget.pl['province'] ?? ''}"),
+          _info("Province éducation", "${widget.pl['province_education'] ?? ''}"),
+          _info("Géolocalisation", _geolocalisation()),
+          _info("Message", "\n${widget.pl['message'] ?? ''}"),
           Container(
             height: 50,
             padding: const EdgeInsets.only(right: 10),
@@ -307,6 +263,36 @@ class _HistoriqueSend extends State<HistoriqueSend> {
     fontSize: 13,
     color: Colors.green,
   );
+
+  Widget _info(String label, String valeur) {
+    final v = valeur.trim();
+    if (v.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Text.rich(
+        TextSpan(
+          text: "$label: ",
+          style: st,
+          children: [
+            TextSpan(
+              text: valeur,
+              style: st2,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _geolocalisation() {
+    final lat = widget.pl['latitude'];
+    final lon = widget.pl['longitude'];
+    if (lat == null || lon == null) return "";
+    final dLat = lat is num ? lat.toDouble() : double.tryParse("$lat") ?? 0;
+    final dLon = lon is num ? lon.toDouble() : double.tryParse("$lon") ?? 0;
+    if (dLat == 0 && dLon == 0) return "";
+    return "$dLat, $dLon";
+  }
 
   getFile() async {
     FilePickerResult? result =

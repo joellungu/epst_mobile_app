@@ -6,6 +6,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:epst_app/main.dart';
 import 'package:epst_app/vues/ige/recherche_annee.dart';
 import 'package:epst_app/vues/ige/recherche_ecole.dart';
+import 'package:epst_app/widgets/demande_form_style.dart';
 import 'package:epst_app/widgets/paiement.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -13,6 +14,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import 'document_certificatif_controller.dart';
+import 'payment_notice_banner.dart';
 
 class DemandeDocumentsSimple extends StatefulWidget {
   String? titre;
@@ -31,6 +33,9 @@ class _DemandeDocument extends State<DemandeDocumentsSimple> {
     "Diplôme d'aptitude profesionnel",
     "Brevet professionnel",
     "Attestation reussite (EXETAT)",
+    "Attestation d'équivalence",
+    "Certificat de réussite à l'examen d'état",
+    "Attestation de non délivrance de diplôme",
   ];
   RxInt type = 0.obs;
   //
@@ -116,6 +121,8 @@ class _DemandeDocument extends State<DemandeDocumentsSimple> {
   DateTime? d;
   //
   TextEditingController code = TextEditingController();
+  bool _showPaymentNotice = true;
+  bool _isPaymentNoticeExpanded = true;
   //
   @override
   void initState() {
@@ -130,256 +137,144 @@ class _DemandeDocument extends State<DemandeDocumentsSimple> {
   //
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(15),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          const SizedBox(
-            height: 10,
-          ),
-          Container(
-            height: 200,
-            width: 200,
-            decoration: BoxDecoration(
-              image: DecorationImage(
-                image: ExactAssetImage("assets/logo_min_edu_nc.png"),
-              ),
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.only(
+          left: 12,
+          right: 12,
+          top: 16,
+          bottom: 30,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const DemandeBanniere(
+              titre: "Demande de document",
+              sousTitre:
+                  "Remplissez le formulaire ci-dessous. Les champs marqués « optionnel » ne sont pas obligatoires.",
+              icon: Icons.description_outlined,
             ),
-          ),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              "Information lié au document",
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
+            const SizedBox(height: 16),
+            const DemandeTitreSection(
+              titre: "Type de document",
+              icon: Icons.category_outlined,
             ),
-          ),
-          const SizedBox(
-            height: 10,
-          ),
-          TextField(
-            controller: code,
-            decoration: InputDecoration(
-                //prefixIcon: Text("Téléphone:"),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(
-                    color: Colors.blue,
-                  ),
-                ),
-                label: const Text("Code ou matricule")
-                //prefixText: "De: "
-                ),
-          ),
-          const SizedBox(
-            height: 10,
-          ),
-          ///////////,
-          Card(
-            elevation: 0,
-            margin: const EdgeInsets.all(0),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: const BorderSide(color: Colors.grey),
-            ),
-            child: InkWell(
-              onTap: () {
-                //
-                showSearch(context: context, delegate: RechercheAnnee());
-              },
-              child: Container(
-                height: 50,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Container(
-                  padding: const EdgeInsets.only(left: 10),
-                  alignment: Alignment.centerLeft,
-                  //width: Get.size.width,
-                  child: Obx(
-                    () => Text(
-                      annee.value.isEmpty ? "Année-scolaire" : annee.value,
-                      textAlign: TextAlign.left,
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 12,
-                      ),
+            const SizedBox(height: 10),
+            Obx(
+              () => dropdownDemande<int>(
+                label: "Type de document",
+                icon: Icons.description_outlined,
+                value: type.value,
+                items: List.generate(
+                  types.length,
+                  (index) => DropdownMenuItem<int>(
+                    value: index,
+                    child: Text(
+                      types[index],
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
+                onChanged: (value) {
+                  if (value != null) {
+                    type.value = value;
+                  }
+                },
               ),
             ),
-          ),
-          const SizedBox(
-            height: 10,
-          ),
-          Card(
-            elevation: 0,
-            margin: const EdgeInsets.all(0),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: const BorderSide(color: Colors.grey),
-            ),
-            child: Container(
-              height: 50,
+            const SizedBox(height: 12),
+            if (_showPaymentNotice) ...[
+              PaymentNoticeBanner(
+                isTransactionOnly: false,
+                expanded: _isPaymentNoticeExpanded,
+                onToggle: () {
+                  setState(() {
+                    _isPaymentNoticeExpanded = !_isPaymentNoticeExpanded;
+                  });
+                },
+                onClose: () {
+                  setState(() {
+                    _showPaymentNotice = false;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+            Container(
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(5),
+                color: const Color(0xFFF3F7F5),
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  const Text(
-                    "  Doc demandé:",
-                    style: TextStyle(fontSize: 10),
-                  ),
-                  const SizedBox(
-                    width: 10,
-                  ),
-                  Expanded(
-                    flex: 1,
-                    child: Obx(
-                      () => DropdownButtonHideUnderline(
-                        child: DropdownButton<int>(
-                          value: type.value,
-                          underline: const SizedBox(),
-                          style: const TextStyle(
-                              fontSize: 10, color: Colors.black),
-                          isExpanded: true,
-                          // decoration: const InputDecoration(
-
-                          //   border: OutlineInputBorder(
-                          //     gapPadding: 0,
-
-                          //     borderSide: BorderSide(
-                          //       color: Colors.white,
-                          //       width: 0,
-                          //     ),
-                          //   ),
-                          // ),
-
-                          onChanged: (value) {
-                            type.value = value as int;
-                            print("le id: $type");
-                          },
-                          items: List.generate(
-                            types.length,
-                            (index) {
-                              return DropdownMenuItem(
-                                value: index,
-                                child: Text(
-                                  types[index],
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
+              child: Image.asset(
+                "assets/logo_min_edu_nc.png",
+                height: 110,
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const DemandeTitreSection(
+              titre: "Information liée au document",
+              icon: Icons.article_outlined,
+            ),
+            const SizedBox(height: 10),
+            champDemande(
+              code,
+              "Code ou matricule",
+              Icons.badge_outlined,
+            ),
+            const SizedBox(height: 10),
+            Obx(
+              () => champSelectionDemande(
+                label: "Année scolaire",
+                icon: Icons.calendar_month_outlined,
+                value: annee.value.isEmpty ? null : annee.value,
+                hint: "Sélectionner une année",
+                onTap: () {
+                  showSearch(context: context, delegate: RechercheAnnee());
+                },
+              ),
+            ),
+            const SizedBox(height: 20),
+            boutonPrincipalDemande(
+              label: "Envoyer la demande",
+              icon: Icons.send,
+              onPressed: () async {
+                var connectivityResult =
+                    await (Connectivity().checkConnectivity());
+                if (connectivityResult
+                        .contains(ConnectivityResult.mobile) ||
+                    connectivityResult.contains(ConnectivityResult.wifi)) {
+                  Get.dialog(Center(
+                    child: Container(
+                      height: 40,
+                      width: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 7,
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ));
+                  DateTime d2 = DateTime.now();
+                  Map<String, dynamic> formulaireD = {
+                    "annee": annee.value,
+                    "dateDemande": "${d2.day}/${d2.month}/${d2.year}",
+                    "status": 0,
+                    "documenrDemandecode": type.value,
+                    "documenrDemande": types[type.value],
+                    "codePaiement": "",
+                    "matricule": code.text,
+                  };
+                  send(formulaireD);
+                }
+              },
             ),
-          ),
-          ///////////
-          const SizedBox(
-            height: 10,
-          ),
-          const Text(
-            "Ce formulaire est payant (7 dollar)",
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(
-            height: 20,
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blue,
-            ),
-            onPressed: () async {
-              var connectivityResult =
-                  await (Connectivity().checkConnectivity());
-              //
-              if (connectivityResult.contains(ConnectivityResult.mobile) ||
-                  connectivityResult.contains(ConnectivityResult.wifi)) {
-                //
-                Get.dialog(Center(
-                  child: Container(
-                    height: 40,
-                    width: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const CircularProgressIndicator(
-                      strokeWidth: 7,
-                    ),
-                  ),
-                ));
-                //
-                DateTime d2 = DateTime.now();
-                //
-                //Uint8List l1 = await img1!.readAsBytes();
-                //
-                // String vd = d!.day < 9 ? "0${d!.day}" : "${d!.day}";
-                // String vm = d!.month < 9 ? "0${d!.month}" : "${d!.month}";
-                // String ddd = "${d!.year}-$vm-$vd";
-                /**
-                 * public String matricule;
-    public String annee;
-    public String dateDemande;
-    public String typeDocument;
-    public String codePaiement;
-    public int status;
-                 */
-                Map<String, dynamic> formulaireD = {
-                  //"id": getCode(),
-                  "annee": annee.value,
-                  "dateDemande": "${d2.day}/${d2.month}/${d2.year}",
-                  "status": 0,
-                  "documenrDemandecode": type.value,
-                  "documenrDemande": types[type.value],
-                  "codePaiement": "",
-                  "matricule": code.text,
-                };
-                /*
-                  */
-                //if (type.value == 0 || type.value == 4) {
-                //PayementMethode
-
-                // Get.dialog(
-                //   Center(
-                //     child: Container(
-                //       height: 40,
-                //       width: 40,
-                //       child: CircularProgressIndicator(),
-                //     ),
-                //   ),
-                // );
-
-                send(formulaireD); //En attendant...
-
-                //____________________________________________________________
-              }
-            },
-            child: Container(
-              alignment: Alignment.center,
-              height: 40,
-              child: const Text(
-                "Envoyer",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(
-            height: 30,
-          ),
-        ],
+            const SizedBox(height: 30),
+          ],
+        ),
       ),
     );
   }

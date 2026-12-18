@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:epst_app/vues/ige/ige.dart';
 import 'package:epst_app/vues/magasin/magasine.dart';
@@ -16,20 +18,26 @@ class AccueilSg extends StatefulWidget {
 class _AccueilSg extends State<AccueilSg> {
   //
   bool _isConnected = false;
-  late Connectivity _connectivity;
-  late final Stream<ConnectivityResult> _stream;
+  late final Connectivity _connectivity;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   //
 
   Future<void> _checkConnection() async {
     final results = await _connectivity.checkConnectivity();
-    final connected = results.any((r) => r != ConnectivityResult.none);
-    setState(() => _isConnected = connected);
+    if (!mounted) return;
+    _updateConnectionStatus(results);
 
     // On écoute les changements en direct
-    _connectivity.onConnectivityChanged.listen((results) {
-      final connected = results.any((r) => r != ConnectivityResult.none);
-      setState(() => _isConnected = connected);
-    });
+    await _connectivitySubscription?.cancel();
+    _connectivitySubscription =
+        _connectivity.onConnectivityChanged.listen(_updateConnectionStatus);
+  }
+
+  void _updateConnectionStatus(List<ConnectivityResult> results) {
+    if (!mounted) return;
+    final connected = results.any((r) => r != ConnectivityResult.none);
+    if (_isConnected == connected) return;
+    setState(() => _isConnected = connected);
   }
 
   //
@@ -41,6 +49,12 @@ class _AccueilSg extends State<AccueilSg> {
     //
     _checkConnection();
     //
+  }
+
+  @override
+  void dispose() {
+    _connectivitySubscription?.cancel();
+    super.dispose();
   }
 
   //

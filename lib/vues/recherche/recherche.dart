@@ -46,9 +46,12 @@ class _SearchPageState extends State<SearchPage> {
     "Palmarès exetat", //Get.to(const DemandePalmares());
     "Identification epreuves certificative", //Get.to(Identification(
     //  titre: "Identification epreuves certificative"));
-    "Identification SERNIE", //Get.to(Sernie(titre: "Identification SERNIE"));
-    "Transfère élève", //Get.to(Transfere(titre: "Demande de transfère",));
-    "Identification école", //Get.to(AttestationReussit(titre: "Attestation de réussite"));
+    // Masqué temporairement : deviendra "Demande de certification Microsoft"
+    // "Identification SERNIE",
+    // Masqué temporairement
+    // "Transfère élève",
+    // Masqué temporairement : deviendra "Demande agrément école"
+    // "Identification école",
     "M.E.S.P", //Get.to(Mutuelle(titre: "Mutuelle"));
     //"",
   ];
@@ -67,9 +70,9 @@ class _SearchPageState extends State<SearchPage> {
     Icons.folder_open_outlined, // Documents certificatifs
     Icons.emoji_events_outlined, // Palmarès exetat
     Icons.badge_outlined, // Identification epreuves certificative
-    Icons.fingerprint_outlined, // Identification SERNIE
-    Icons.swap_horiz_outlined, // Transfère élève
-    Icons.home_work_outlined, // Identification école
+    // Icons.fingerprint_outlined, // Identification SERNIE
+    // Icons.swap_horiz_outlined, // Transfère élève
+    // Icons.home_work_outlined, // Identification école
     Icons.health_and_safety_outlined, // M.E.S.P
   ];
 
@@ -177,18 +180,6 @@ class _SearchPageState extends State<SearchPage> {
                           titre: "Identification epreuves certificative"));
                     }
                     if (realIndex == 10) {
-                      Get.to(Sernie(titre: "Identification SERNIE"));
-                    }
-                    if (realIndex == 11) {
-                      Get.to(Transfere(
-                        titre: "Demande de transfère",
-                      ));
-                    }
-                    if (realIndex == 12) {
-                      Get.to(
-                          AttestationReussit(titre: "Attestation de réussite"));
-                    }
-                    if (realIndex == 13) {
                       Get.to(Mutuelle(titre: "Mutuelle"));
                     }
                   },

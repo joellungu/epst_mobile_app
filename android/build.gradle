@@ -9,8 +9,46 @@ rootProject.buildDir = "../build"
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
+
+// Harmonise les cibles JVM (Java 17) de tous les sous-projets, plugins inclus.
+// Nécessaire avec AGP 9 / Kotlin 2.4 pour éviter l'erreur
+// "Inconsistent JVM-target compatibility detected".
+// Doit être déclaré AVANT evaluationDependsOn(":app").
+subprojects {
+    afterEvaluate { proj ->
+        def androidExt = proj.extensions.findByName("android")
+        if (androidExt != null) {
+            // Forcer compileSdk 36 pour tous les plugins (compatibilité AGP 9 / AndroidX).
+            try {
+                androidExt.compileSdk = 36
+            } catch (Exception ignored) {
+                try {
+                    androidExt.compileSdkVersion(36)
+                } catch (Exception ignored2) {
+                    proj.logger.warn("Impossible de definir compileSdk pour ${proj.name}")
+                }
+            }
+            androidExt.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+            androidExt.compileOptions.targetCompatibility = JavaVersion.VERSION_17
+        }
+    }
+}
+
 subprojects {
     project.evaluationDependsOn(":app")
+}
+
+// Filet de sécurité : s'applique après la configuration d'AGP.
+gradle.projectsEvaluated {
+    rootProject.allprojects { proj ->
+        proj.tasks.withType(JavaCompile).configureEach { task ->
+            task.sourceCompatibility = "17"
+            task.targetCompatibility = "17"
+        }
+        proj.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { task ->
+            task.compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
 }
 
 tasks.register("clean", Delete) {

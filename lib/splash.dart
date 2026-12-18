@@ -66,24 +66,70 @@ class Splash extends StatelessWidget {
       }
     });
     //
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          padding: const EdgeInsets.only(top: 20, bottom: 5),
-          height: Get.size.height / 2,
-          width: Get.size.width,
-          child: Image.asset(
-            "assets/logo_min_edu_nc.png",
-            fit: BoxFit.contain,
+    return _layout(chargement: true);
+  }
+
+  /// Mise en page de l'écran de démarrage :
+  /// logo EDUC-APP au centre, logos Ministère + UNESCO côte à côte en bas.
+  Widget _layout({required bool chargement}) {
+    final taille = Get.size;
+    return SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: taille.width * 0.7,
+                  height: taille.height * 0.45,
+                  child: Image.asset(
+                    "assets/Logo EDUC-APP-FINAL.png",
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  height: 40,
+                  width: 40,
+                  child: chargement ? const CircularProgressIndicator() : null,
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(
-          height: 40,
-          width: 40,
-          child: CircularProgressIndicator(),
-        )
-      ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: SizedBox(
+              height: 55,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    flex: 3,
+                    child: Image.asset(
+                      "assets/logo_min_edu_nc.png",
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Flexible(
+                    flex: 2,
+                    child: Image.asset(
+                      "assets/unesco.png",
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) {
+                        print("Erreur de chargement du logo UNESCO");
+                        print("ERREUR: $__, $___ ");
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -100,20 +146,7 @@ class Splash extends StatelessWidget {
               color: Colors.red,
             );
           }
-          return Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.only(top: 20, bottom: 5),
-                height: Get.size.height / 2,
-                width: Get.size.width,
-                child: Image.asset(
-                  "assets/logo_min_edu_nc.png",
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ],
-          );
+          return _layout(chargement: false);
         },
       ),
     );

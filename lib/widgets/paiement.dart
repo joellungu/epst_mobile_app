@@ -73,7 +73,7 @@ class _PayementMethode extends State<PayementMethode> {
             height: 5,
           ),
           Text(
-            "Formulaire payant (${widget.prix} dollar) plus frais de transaction",
+            "Formulaire payant (${widget.prix == widget.prix.roundToDouble() ? widget.prix.toInt() : widget.prix} dollar) plus frais de transaction",
             textAlign: TextAlign.center,
           ),
           Row(

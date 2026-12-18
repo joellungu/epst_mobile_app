@@ -6,6 +6,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:epst_app/main.dart';
 import 'package:epst_app/vues/ige/recherche_annee.dart';
 import 'package:epst_app/vues/ige/recherche_ecole.dart';
+import 'package:epst_app/widgets/demande_form_style.dart';
 import 'package:epst_app/widgets/paiement.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -13,6 +14,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import 'document_certificatif_controller.dart';
+import 'payment_notice_banner.dart';
 
 class DemandeDocumentsFormulaire extends StatefulWidget {
   String? titre;
@@ -47,8 +49,28 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
     "Note d'acquis de droit",
     "Attestation reussite (EXETAT)",
     "Attestation de N.D.D",
-    "Releve de côtes"
+    "Releve de côtes",
+    "Performance par épreuve et par établissement",
+    "Attestation d'équivalence",
+    "Certificat de réussite à l'examen d'état",
+    "Attestation de non délivrance de diplôme",
   ];
+  static const Set<String> _documentsNonPayants = {
+    "Performance par épreuve et par établissement",
+  };
+  static const double _fraisTransfertMaintenance = 1;
+  static const double _prixDocumentPayant = 7;
+
+  bool _estDocumentNonPayant(int index) {
+    if (index < 0 || index >= types.length) return false;
+    return _documentsNonPayants.contains(types[index]);
+  }
+
+  double _prixTotalDocument(int index) {
+    final double prixBase =
+        _estDocumentNonPayant(index) ? 0 : _prixDocumentPayant;
+    return prixBase + _fraisTransfertMaintenance;
+  }
   //
   List listeOptions = [
     "LATIN-PHILOSOPHIE,101",
@@ -213,6 +235,8 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
   XFile? img1;
   //
   DateTime? d;
+  bool _showPaymentNotice = true;
+  bool _isPaymentNoticeExpanded = true;
 
   //
   @override
@@ -232,878 +256,471 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
     //
   }
 
-  //
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(15),
-      children: [
-        const Text("Identité de l'élève propriétaire"),
-        const SizedBox(
-          height: 10,
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.only(
+          left: 12,
+          right: 12,
+          top: 16,
+          bottom: 30,
         ),
-        TextField(
-          controller: nom,
-          decoration: InputDecoration(
-            //prefixIcon: Text("De:"),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Colors.blue,
-              ),
-            ),
-            label: const Text("Nom"),
-            //prefixText: "De: "
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        TextField(
-          controller: postnom,
-          decoration: InputDecoration(
-              //prefixIcon: Text("Téléphone:"),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Colors.blue,
-                ),
-              ),
-              label: const Text("Postnom")
-              //prefixText: "De: "
-              ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        TextField(
-          controller: prenom,
-          decoration: InputDecoration(
-            //prefixIcon: Text("Email:"),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Colors.blue,
-              ),
-            ),
-            label: const Text("Prenom"),
-            //prefixText: "De: "
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.all(0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: Colors.grey),
-          ),
-          child: Container(
-            height: 50,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                const Text(
-                  "  Genre:",
-                  style: TextStyle(fontSize: 10),
-                ),
-                const SizedBox(
-                  width: 20,
-                ),
-                Expanded(
-                  flex: 1,
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButtonFormField<int>(
-                      value: genre,
-                      /*
-                            style: TextStyle(
-                                //fontSize: 12,
-                                color: Colors.black
-                            ),
-                            */
-                      isExpanded: true,
-                      onChanged: (value) {
-                        genre = value as int;
-                        print("le id: $genre");
-                      },
-                      items: List.generate(
-                        genres.length,
-                        (index) {
-                          return DropdownMenuItem(
-                            value: index,
-                            child: Text(genres[index]),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                )
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        TextField(
-          controller: lieu_de_naissance,
-          decoration: InputDecoration(
-            //prefixIcon: Text("Email:"),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Colors.blue,
-              ),
-            ),
-            label: const Text("Lieu de naissance"),
-            //prefixText: "De: "
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.all(0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: Colors.grey),
-          ),
-          child: Container(
-            height: 50,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                d == null
-                    ? const Text("  Date de naissance: ")
-                    : Text(
-                        "  Date de naissance: ${d!.day}/${d!.month}/${d!.year}"),
-                const SizedBox(
-                  width: 20,
-                ),
-                Expanded(
-                  flex: 1,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      IconButton(
-                        onPressed: () {
-                          //
-                          showDatePicker(
-                            context: context,
-                            initialDate: DateTime.now(),
-                            firstDate: DateTime(1900),
-                            lastDate: DateTime(2090),
-                          ).then((value) {
-                            setState(() {
-                              d = value;
-                            });
-                          });
-                        },
-                        icon: const Icon(Icons.date_range),
-                      ),
-                    ],
-                  ),
-                )
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        TextField(
-          controller: nom_pere,
-          decoration: InputDecoration(
-            //prefixIcon: Text("Email:"),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Colors.blue,
-              ),
-            ),
-            label: const Text("Nom père"),
-            //prefixText: "De: "
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        TextField(
-          controller: nom_mere,
-          decoration: InputDecoration(
-            //prefixIcon: Text("Email:"),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Colors.blue,
-              ),
-            ),
-            label: const Text("Nom mère"),
-            //prefixText: "De: "
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.all(0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: Colors.grey),
-          ),
-          child: Container(
-            height: 50,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                const Text("  Province d'origine:"),
-                const SizedBox(
-                  width: 20,
-                ),
-                Expanded(
-                  flex: 1,
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButtonFormField<int>(
-                      value: p,
-                      onChanged: (value) {
-                        p_o = value as int;
-                        //listeDistrict.clear();
-                        setState(() {});
-                        //value = s;
-                      },
-                      items: List.generate(
-                        listeProvince.length,
-                        (index) {
-                          return DropdownMenuItem(
-                            value: index,
-                            child: Text(listeProvince[index]),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                )
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        TextField(
-          controller: telephone,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            //prefixIcon: Text("Email:"),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Colors.blue,
-              ),
-            ),
-            label: const Text("Numéro de téléphone"),
-            //prefixText: "De: "
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        TextField(
-          controller: adresse,
-          decoration: InputDecoration(
-            //prefixIcon: Text("Email:"),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Colors.blue,
-              ),
-            ),
-            label: const Text("Adresse"),
-            //prefixText: "De: "
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              flex: 4,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  //showDialog(context: context, builder: builder);
-                  final ImagePicker picker = ImagePicker();
-                  // Pick an image
-                  img1 = await picker.pickImage(source: ImageSource.gallery);
-                  ext1 = img1!.name.split(".").last;
-                  i = 1.obs;
-                  print("ext ${img1!.name}".split(".").last);
-                  // Capture a photo
-                  Timer(const Duration(seconds: 1), () {
-                    setState(() {
-                      //
-                    });
-                  });
+            const DemandeBanniere(
+              titre: "Demande de document",
+              sousTitre:
+                  "Remplissez le formulaire ci-dessous. Les champs marqués « optionnel » ne sont pas obligatoires.",
+              icon: Icons.description_outlined,
+            ),
+            const SizedBox(height: 16),
+            const DemandeTitreSection(
+              titre: "Type de document",
+              icon: Icons.category_outlined,
+            ),
+            const SizedBox(height: 10),
+            Obx(
+              () => dropdownDemande<int>(
+                label: "Type de document",
+                icon: Icons.description_outlined,
+                value: type.value,
+                items: List.generate(
+                  types.length,
+                  (index) => DropdownMenuItem<int>(
+                    value: index,
+                    child: Text(
+                      types[index],
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                onChanged: (value) {
+                  if (value != null) {
+                    type.value = value;
+                  }
                 },
-                icon: const Icon(Icons.file_present),
-                label: const Text("Joindre la photo"),
               ),
             ),
-            const SizedBox(
-              width: 10,
-            ),
-            Expanded(
-              flex: 4,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  //showDialog(context: context, builder: builder);
-                  final ImagePicker picker = ImagePicker();
-                  // Pick an image
-                  img1 = await picker.pickImage(
-                      source: ImageSource.camera,
-                      imageQuality: 75,
-                      maxWidth: 500,
-                      maxHeight: 500);
-                  ext1 = img1!.name.split(".").last;
-                  i = 1.obs;
-                  print("ext ${img1!.name}".split(".").last);
-                  // Capture a photo
-                  Timer(const Duration(seconds: 1), () {
+            const SizedBox(height: 12),
+            if (_showPaymentNotice) ...[
+              Obx(
+                () => PaymentNoticeBanner(
+                  isTransactionOnly: _estDocumentNonPayant(type.value),
+                  expanded: _isPaymentNoticeExpanded,
+                  onToggle: () {
                     setState(() {
-                      //
+                      _isPaymentNoticeExpanded = !_isPaymentNoticeExpanded;
                     });
-                  });
-                },
-                icon: const Icon(Icons.photo_library),
-                label: const Text("Prendre une photo"),
-              ),
-            ),
-          ],
-        ),
-        Obx(() => i.value != 0
-            ? Container(
-                height: Get.size.height / 4,
-                width: Get.size.width / 1.1,
-                decoration: BoxDecoration(
-                    image: DecorationImage(image: FileImage(File(img1!.path)))),
-                //child: Image.file(File(img!.path)),
-              )
-            : Container()),
-        const SizedBox(
-          height: 15,
-        ),
-        const Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            "Information lié à l'ecole",
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.all(0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: Colors.grey),
-          ),
-          child: InkWell(
-            onTap: () {
-              //
-              showSearch(context: context, delegate: RechercheEcole());
-            },
-            child: Container(
-              height: 50,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    "  Ecole: ",
-                    style: TextStyle(fontSize: 12),
-                  ),
-                  Expanded(
-                    flex: 1,
-                    child: Container(
-                      alignment: Alignment.center,
-                      //width: Get.size.width,
-                      child: Obx(
-                        () => Text(
-                          "${ecole.value["ecole"] ?? ''} / ${ecole.value["province"] ?? ''}",
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                ],
-              ),
-            ),
-          ),
-        ),
-        ///////////
-        const SizedBox(
-          height: 10,
-        ),
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.all(0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: Colors.grey),
-          ),
-          child: Container(
-            height: 50,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                const Text("  Province:"),
-                const SizedBox(
-                  width: 20,
-                ),
-                Expanded(
-                  flex: 1,
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButtonFormField<int>(
-                      value: p_e,
-                      onChanged: (value) {
-                        p_e = value as int;
-                        listeDistrict.clear();
-                        setState(() {
-                          for (var element in listeDistrict2) {
-                            if ("${element['p']}".toLowerCase() ==
-                                ("${listeProvince[p_e]}".toLowerCase())) {
-                              print("$element");
-                              listeDistrict.add("${element['d']}");
-                            }
-                          }
-                        });
-                        print(listeDistrict);
-                        //value = s;
-                      },
-                      items: List.generate(
-                        listeProvince.length,
-                        (index) {
-                          return DropdownMenuItem(
-                            value: index,
-                            child: Text(listeProvince[index]),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                )
-              ],
-            ),
-          ),
-        ),
-        ///////////
-        const SizedBox(
-          height: 10,
-        ),
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.all(0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: Colors.grey),
-          ),
-          child: Container(
-            height: 50,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                const Text("  Province éducationnel:"),
-                const SizedBox(
-                  width: 20,
-                ),
-                Expanded(
-                  flex: 1,
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButtonFormField<int>(
-                      value: dd,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Colors.black,
-                      ),
-                      onChanged: (value) {
-                        dd = value as int;
-                        setState(() {});
-                        //value = s;
-                      },
-                      items: List.generate(
-                        listeDistrict.length,
-                        (index) {
-                          return DropdownMenuItem(
-                            value: index,
-                            child: Text(listeDistrict[index]),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                )
-              ],
-            ),
-          ),
-        ),
-        ///////////
-        const SizedBox(
-          height: 10,
-        ),
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.all(0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: Colors.grey),
-          ),
-          child: Container(
-            height: 50,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                const Text(
-                  "  Option:",
-                  style: TextStyle(fontSize: 10),
-                ),
-                const SizedBox(
-                  width: 20,
-                ),
-                Expanded(
-                  flex: 1,
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButtonFormField<int>(
-                      value: option,
-                      /*
-                            style: TextStyle(
-                                //fontSize: 12,
-                                color: Colors.black
-                            ),
-                            */
-                      isExpanded: true,
-                      onChanged: (value) {
-                        option = value as int;
-                        print("le id: $option");
-                      },
-                      items: List.generate(
-                        listeOptions.length,
-                        (index) {
-                          return DropdownMenuItem(
-                            value: index,
-                            child: Text(
-                              "${listeOptions[index]}".split(",")[0],
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                )
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.all(0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: Colors.grey),
-          ),
-          child: InkWell(
-            onTap: () {
-              //
-              showSearch(context: context, delegate: RechercheAnnee());
-            },
-            child: Container(
-              height: 50,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: Container(
-                padding: const EdgeInsets.only(left: 10),
-                alignment: Alignment.centerLeft,
-                //width: Get.size.width,
-                child: Obx(
-                  () => Text(
-                    annee.value.isEmpty ? "Année-scolaire" : annee.value,
-                    textAlign: TextAlign.left,
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 12,
-                    ),
-                  ),
+                  },
+                  onClose: () {
+                    setState(() {
+                      _showPaymentNotice = false;
+                    });
+                  },
                 ),
               ),
+              const SizedBox(height: 16),
+            ],
+            const DemandeTitreSection(
+              titre: "Identité de l'élève propriétaire",
+              icon: Icons.person_outline,
             ),
-          ),
-        ),
-        const SizedBox(
-          height: 10,
-        ),
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.all(0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: Colors.grey),
-          ),
-          child: Container(
-            height: 50,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(5),
+            const SizedBox(height: 10),
+            champDemande(nom, "Nom", Icons.person),
+            const SizedBox(height: 10),
+            champDemande(postnom, "Post-nom", Icons.person_outline),
+            const SizedBox(height: 10),
+            champDemande(prenom, "Prénom", Icons.badge_outlined),
+            const SizedBox(height: 12),
+            choixDemande(
+              label: "Genre",
+              valeurs: genres.map((element) => "$element").toList(),
+              selection: "${genres[genre]}",
+              onSelected: (valeur) {
+                setState(() {
+                  final index = genres
+                      .indexWhere((element) => "$element" == valeur);
+                  genre = index < 0 ? 0 : index;
+                });
+              },
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                const Text(
-                  "  Doc demandé:",
-                  style: TextStyle(fontSize: 10),
-                ),
-                const SizedBox(
-                  width: 10,
-                ),
-                Expanded(
-                  flex: 1,
-                  child: Obx(
-                    () => DropdownButtonHideUnderline(
-                      child: DropdownButton<int>(
-                        value: type.value,
-                        underline: const SizedBox(),
-                        style:
-                            const TextStyle(fontSize: 10, color: Colors.black),
-                        isExpanded: true,
-                        // decoration: const InputDecoration(
-
-                        //   border: OutlineInputBorder(
-                        //     gapPadding: 0,
-
-                        //     borderSide: BorderSide(
-                        //       color: Colors.white,
-                        //       width: 0,
-                        //     ),
-                        //   ),
-                        // ),
-
-                        onChanged: (value) {
-                          type.value = value as int;
-                          print("le id: $type");
-                        },
-                        items: List.generate(
-                          types.length,
-                          (index) {
-                            return DropdownMenuItem(
-                              value: index,
-                              child: Text(
-                                types[index],
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            const SizedBox(height: 12),
+            champDemande(
+              lieu_de_naissance,
+              "Lieu de naissance",
+              Icons.place_outlined,
             ),
-          ),
-        ),
-        ///////////
-        const SizedBox(
-          height: 10,
-        ),
-        const Text(
-          "Ce formulaire est payant (7 dollar)",
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(
-          height: 20,
-        ),
-        ElevatedButton(
-          onPressed: () async {
-            if (nom.text.isEmpty) {
-              messageErreur("Erreur", "Veuillez remplire le champ nom");
-            } else if (postnom.text.isEmpty) {
-              messageErreur("Erreur", "Veuillez remplire le champ postnom");
-            } else if (prenom.text.isEmpty) {
-              messageErreur("Erreur", "Veuillez remplire le champ prenom");
-            } else if (lieu_de_naissance.text.isEmpty) {
-              messageErreur(
-                  "Erreur", "Veuillez remplire le champ lieu de naissance");
-            } else if (d == null) {
-              messageErreur(
-                  "Erreur", "Veuillez indiquer une date de naissance");
-            } else if (nom_pere.text.isEmpty) {
-              messageErreur("Erreur", "Veuillez remplire le champ nom mère");
-            } else if (nom_mere.text.isEmpty) {
-              messageErreur("Erreur", "Veuillez remplire le champ nom mère");
-            } else if (telephone.text.isEmpty) {
-              messageErreur("Erreur", "Veuillez entrer un numéro de téléphone");
-            } else if (adresse.text.isEmpty) {
-              //
-              messageErreur("Erreur", "Veuillez entrer une adresse");
-            } else if (ecole.value == {}) {
-              messageErreur("Erreur", "Veuillez selectionner une école");
-            } else if (annee.value.isEmpty) {
-              messageErreur(
-                  "Erreur", "Veuillez selectionner une période (année)");
-            } else if (img1 == null) {
-              //
-              messageErreur("Erreur", "Veuillez selectionner une photo");
-            } else {
-              var connectivityResult =
-                  await (Connectivity().checkConnectivity());
-              //
-              if (connectivityResult.contains(ConnectivityResult.mobile) ||
-                  connectivityResult.contains(ConnectivityResult.wifi)) {
-                //
-                Get.dialog(
-                  Center(
-                    child: Container(
-                      height: 40,
-                      width: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 7,
-                      ),
-                    ),
-                  ),
-                );
-                //
-                DateTime d2 = DateTime.now();
-                //
-                Uint8List l1 = await img1!.readAsBytes();
-                //
-                String vd = d!.day < 9 ? "0${d!.day}" : "${d!.day}";
-                String vm = d!.month < 9 ? "0${d!.month}" : "${d!.month}";
-                String ddd = "${d!.year}-$vm-$vd";
-                Map<String, dynamic> formulaireD = {
-                  //"id": getCode(),
-                  "nom": nom.text,
-                  "postnom": postnom.text,
-                  "prenom": prenom.text,
-                  "sexe": genres[genre],
-                  "nompere": nom_pere.text,
-                  "nommere": nom_mere.text,
-                  "telephone": telephone.text,
-                  "adresse": adresse.text,
-                  "provinceOrigine": listeProvince[p_o],
-                  "lieuNaissance": lieu_de_naissance.text,
-                  "dateNaissance": ddd,
-                  "photo": l1,
-                  "ext1": ext1,
-                  "ecole": ecole.value["ecole"],
-                  "provinceEcole": listeProvince[p_e],
-                  "provinceEducationnel": listeDistrict[dd],
-                  "option": "${listeOptions[option]}".split(",")[1],
-                  "annee": annee.value,
-                  "datedemande": "${d2.day}/${d2.month}/${d2.year}",
-                  "documenrDemandecode": type.value,
-                  "documenrDemande": "${types[type.value]}",
-                  "valider": 0,
-                  "type": 1,
-                  "matricule": ""
-                };
-                /*
-                  */
-                //if (type.value == 0 || type.value == 4) {
-                //PayementMethode
-
-                // Get.dialog(Center(
-                //   child: Container(
-                //     height: 40,
-                //     width: 40,
-                //     child: CircularProgressIndicator(),
-                //   ),
-                // ));
-
-                //send(formulaireD); //En attendant...
-
-                showDialog(
+            const SizedBox(height: 10),
+            champSelectionDemande(
+              label: "Date de naissance",
+              icon: Icons.calendar_today_outlined,
+              value: d == null ? null : "${d!.day}/${d!.month}/${d!.year}",
+              hint: "Sélectionner une date",
+              onTap: () {
+                showDatePicker(
                   context: context,
-                  builder: (c) {
-                    return Material(
-                      color: Colors.transparent,
-                      child: Center(
+                  initialDate: d ?? DateTime.now(),
+                  firstDate: DateTime(1900),
+                  lastDate: DateTime(2090),
+                ).then((value) {
+                  if (value != null && mounted) {
+                    setState(() {
+                      d = value;
+                    });
+                  }
+                });
+              },
+            ),
+            const SizedBox(height: 10),
+            champDemande(nom_pere, "Nom du père", Icons.person),
+            const SizedBox(height: 10),
+            champDemande(nom_mere, "Nom de la mère", Icons.person_outline),
+            const SizedBox(height: 10),
+            dropdownDemande<int>(
+              label: "Province d'origine",
+              icon: Icons.map_outlined,
+              value: p,
+              items: List.generate(
+                listeProvince.length,
+                (index) => DropdownMenuItem<int>(
+                  value: index,
+                  child: Text(
+                    listeProvince[index],
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() {
+                  p = value;
+                  p_o = value;
+                });
+              },
+            ),
+            const SizedBox(height: 10),
+            champDemande(
+              telephone,
+              "Numéro de téléphone",
+              Icons.phone,
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: 10),
+            champDemande(adresse, "Adresse", Icons.home_outlined),
+            const SizedBox(height: 16),
+            const DemandeTitreSection(
+              titre: "Photo de l'élève",
+              icon: Icons.photo_camera_outlined,
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: boutonSecondaireDemande(
+                    label: "Joindre la photo",
+                    icon: Icons.file_present,
+                    onPressed: () async {
+                      final ImagePicker picker = ImagePicker();
+                      final XFile? choix = await picker.pickImage(
+                        source: ImageSource.gallery,
+                      );
+                      if (choix == null) return;
+                      img1 = choix;
+                      ext1 = img1!.name.split(".").last;
+                      i.value = 1;
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: boutonSecondaireDemande(
+                    label: "Prendre une photo",
+                    icon: Icons.photo_library,
+                    onPressed: () async {
+                      final ImagePicker picker = ImagePicker();
+                      final XFile? choix = await picker.pickImage(
+                        source: ImageSource.camera,
+                        imageQuality: 75,
+                        maxWidth: 500,
+                        maxHeight: 500,
+                      );
+                      if (choix == null) return;
+                      img1 = choix;
+                      ext1 = img1!.name.split(".").last;
+                      i.value = 1;
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ),
+              ],
+            ),
+            Obx(() {
+              if (i.value == 0 || img1 == null) {
+                return const SizedBox.shrink();
+              }
+              return Container(
+                height: 220,
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 12),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: Image.file(
+                  File(img1!.path),
+                  fit: BoxFit.cover,
+                ),
+              );
+            }),
+            const SizedBox(height: 16),
+            const DemandeTitreSection(
+              titre: "Information liée à l'école",
+              icon: Icons.school_outlined,
+            ),
+            const SizedBox(height: 10),
+            Obx(() {
+              final nomEcole = "${ecole.value["ecole"] ?? ''}".trim();
+              final provinceEcole = "${ecole.value["province"] ?? ''}".trim();
+              final valeur = nomEcole.isEmpty
+                  ? null
+                  : "$nomEcole${provinceEcole.isEmpty ? '' : ' / $provinceEcole'}";
+              return champSelectionDemande(
+                label: "École",
+                icon: Icons.school_outlined,
+                value: valeur,
+                hint: "Sélectionner une école",
+                onTap: () {
+                  showSearch(context: context, delegate: RechercheEcole());
+                },
+              );
+            }),
+            const SizedBox(height: 10),
+            dropdownDemande<int>(
+              label: "Province",
+              icon: Icons.map_outlined,
+              value: p_e,
+              items: List.generate(
+                listeProvince.length,
+                (index) => DropdownMenuItem<int>(
+                  value: index,
+                  child: Text(
+                    listeProvince[index],
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() {
+                  p_e = value;
+                  listeDistrict.clear();
+                  for (var element in listeDistrict2) {
+                    if ("${element['p']}".toLowerCase() ==
+                        ("${listeProvince[p_e]}".toLowerCase())) {
+                      listeDistrict.add("${element['d']}");
+                    }
+                  }
+                  dd = 0;
+                });
+              },
+            ),
+            const SizedBox(height: 10),
+            dropdownDemande<int>(
+              label: "Province éducationnelle",
+              icon: Icons.account_balance_outlined,
+              value: dd < listeDistrict.length ? dd : 0,
+              items: List.generate(
+                listeDistrict.length,
+                (index) => DropdownMenuItem<int>(
+                  value: index,
+                  child: Text(
+                    listeDistrict[index],
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    dd = value;
+                  });
+                }
+              },
+            ),
+            const SizedBox(height: 10),
+            dropdownDemande<int>(
+              label: "Option",
+              icon: Icons.menu_book_outlined,
+              value: option,
+              items: List.generate(
+                listeOptions.length,
+                (index) => DropdownMenuItem<int>(
+                  value: index,
+                  child: Text(
+                    "${listeOptions[index]}".split(",")[0],
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    option = value;
+                  });
+                }
+              },
+            ),
+            const SizedBox(height: 10),
+            Obx(
+              () => champSelectionDemande(
+                label: "Année scolaire",
+                icon: Icons.calendar_month_outlined,
+                value: annee.value.isEmpty ? null : annee.value,
+                hint: "Sélectionner une année",
+                onTap: () {
+                  showSearch(context: context, delegate: RechercheAnnee());
+                },
+              ),
+            ),
+            const SizedBox(height: 20),
+            boutonPrincipalDemande(
+              label: "Envoyer la demande",
+              icon: Icons.send,
+              onPressed: () async {
+                if (nom.text.isEmpty) {
+                  messageErreur("Erreur", "Veuillez remplire le champ nom");
+                } else if (postnom.text.isEmpty) {
+                  messageErreur("Erreur", "Veuillez remplire le champ postnom");
+                } else if (prenom.text.isEmpty) {
+                  messageErreur("Erreur", "Veuillez remplire le champ prenom");
+                } else if (lieu_de_naissance.text.isEmpty) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez remplire le champ lieu de naissance",
+                  );
+                } else if (d == null) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez indiquer une date de naissance",
+                  );
+                } else if (nom_pere.text.isEmpty) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez remplire le champ nom du père",
+                  );
+                } else if (nom_mere.text.isEmpty) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez remplire le champ nom mère",
+                  );
+                } else if (telephone.text.isEmpty) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez entrer un numéro de téléphone",
+                  );
+                } else if (adresse.text.isEmpty) {
+                  messageErreur("Erreur", "Veuillez entrer une adresse");
+                } else if (ecole.value["ecole"] == null ||
+                    "${ecole.value["ecole"]}".trim().isEmpty) {
+                  messageErreur("Erreur", "Veuillez selectionner une école");
+                } else if (annee.value.isEmpty) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez selectionner une période (année)",
+                  );
+                } else if (img1 == null) {
+                  messageErreur("Erreur", "Veuillez selectionner une photo");
+                } else {
+                  var connectivityResult =
+                      await (Connectivity().checkConnectivity());
+                  if (connectivityResult
+                          .contains(ConnectivityResult.mobile) ||
+                      connectivityResult.contains(ConnectivityResult.wifi)) {
+                    Get.dialog(
+                      Center(
                         child: Container(
-                          padding: const EdgeInsets.all(15),
+                          height: 40,
+                          width: 40,
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                          height: 300,
-                          width: 270,
-                          child: PayementMethode(formulaireD, 0.3, send,
-                              types[type.value], "document"),
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 7,
+                          ),
                         ),
                       ),
                     );
-                  },
-                );
-
-                //____________________________________________________________
-              }
-            }
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.blue,
-          ),
-          child: Container(
-            alignment: Alignment.center,
-            height: 40,
-            child: const Text(
-              "Envoyer",
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
+                    DateTime d2 = DateTime.now();
+                    Uint8List l1 = await img1!.readAsBytes();
+                    String vd = d!.day < 9 ? "0${d!.day}" : "${d!.day}";
+                    String vm = d!.month < 9 ? "0${d!.month}" : "${d!.month}";
+                    String ddd = "${d!.year}-$vm-$vd";
+                    Map<String, dynamic> formulaireD = {
+                      "nom": nom.text,
+                      "postnom": postnom.text,
+                      "prenom": prenom.text,
+                      "sexe": genres[genre],
+                      "nompere": nom_pere.text,
+                      "nommere": nom_mere.text,
+                      "telephone": telephone.text,
+                      "adresse": adresse.text,
+                      "provinceOrigine": listeProvince[p_o],
+                      "lieuNaissance": lieu_de_naissance.text,
+                      "dateNaissance": ddd,
+                      "photo": l1,
+                      "ext1": ext1,
+                      "ecole": ecole.value["ecole"],
+                      "provinceEcole": listeProvince[p_e],
+                      "provinceEducationnel": listeDistrict[dd],
+                      "option": "${listeOptions[option]}".split(",")[1],
+                      "annee": annee.value,
+                      "datedemande": "${d2.day}/${d2.month}/${d2.year}",
+                      "documenrDemandecode": type.value,
+                      "documenrDemande": "${types[type.value]}",
+                      "valider": 0,
+                      "type": 1,
+                      "matricule": "",
+                    };
+                    final double prix = _prixTotalDocument(type.value);
+                    showDialog(
+                      context: context,
+                      builder: (c) {
+                        return Material(
+                          color: Colors.transparent,
+                          child: Center(
+                            child: Container(
+                              padding: const EdgeInsets.all(15),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              height: 300,
+                              width: 270,
+                              child: PayementMethode(
+                                formulaireD,
+                                prix,
+                                send,
+                                types[type.value],
+                                "document",
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  }
+                }
+              },
             ),
-          ),
+            const SizedBox(height: 30),
+          ],
         ),
-        const SizedBox(
-          height: 30,
-        ),
-      ],
+      ),
     );
   }
 
@@ -1186,3 +803,4 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
 
   //
 }
+
