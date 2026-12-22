@@ -15,42 +15,60 @@ class Splash extends StatelessWidget {
   //
   Future<int> load() async {
     //
-    Synchronisation.synchroEcole();
-    Synchronisation.synchroAgens();
-    Synchronisation.synchroClasseCours();
-    //
-    var r = await rootBundle.loadString("assets/ecoles.txt");
-    List l1 = r.split('\n');
-    int t = 0;
-    for (String e in l1) {
-      t++;
-      liste_ecoles.add({
-        "ecole": e.split(',')[1],
-        "province": e.split(',')[2],
-        "code_ecole": e.split(',')[3]
-      });
-    }
-    //print("cool c'est finit $t");
-    var a = await rootBundle.loadString("assets/antenne.txt");
-    List la = a.split('\n');
-    int x = 0;
-    for (String e in la) {
-      //print("la valeur: $e");
-      //t++;
-      if (e.split(';').length > 2) {
-        liste_antennes.add({
-          "antenne": e.split(';')[1],
-          "code": e.split(';')[2],
-          "province": e.split(';')[3]
-        });
+    try {
+      Synchronisation.synchroEcole();
+      Synchronisation.synchroAgens();
+      Synchronisation.synchroClasseCours();
+      //
+      final r = await rootBundle.loadString("assets/ecoles.txt");
+      liste_ecoles.clear();
+      for (final ligne in r.split('\n')) {
+        final parts = ligne.trim().split(',');
+        if (parts.length >= 4) {
+          liste_ecoles.add({
+            "ecole": parts[1],
+            "province": parts[2],
+            "code_ecole": parts[3],
+          });
+        }
       }
+      //
+      final a = await _chargerTexteAntennes();
+      if (a != null) {
+        liste_antennes.clear();
+        for (final ligne in a.split('\n')) {
+          final parts = ligne.trim().split(';');
+          if (parts.length >= 4) {
+            liste_antennes.add({
+              "antenne": parts[1],
+              "code": parts[2],
+              "province": parts[3],
+            });
+          }
+        }
+      }
+    } catch (e) {
+      // Ne jamais bloquer le demarrage si un asset est absent ou illisible.
+      debugPrint("Chargement des assets impossible : $e");
     }
     //
     return 1;
-    //
-    // liste_ecoles.forEach((element) {
-    //   print(element);
-    // });
+  }
+
+  Future<String?> _chargerTexteAntennes() async {
+    const candidats = [
+      "assets/antenne.txt",
+      "packages/enseignement_en_ligne/assets/antenne.txt",
+    ];
+    for (final chemin in candidats) {
+      try {
+        return await rootBundle.loadString(chemin);
+      } catch (_) {
+        // On essaie le chemin suivant.
+      }
+    }
+    debugPrint("Fichier assets/antenne.txt introuvable ou illisible.");
+    return null;
   }
 
   Splash({Key? key}) : super(key: key) {

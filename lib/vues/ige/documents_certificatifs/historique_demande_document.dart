@@ -419,6 +419,13 @@ class _HistoriqueDemandeDocument extends State<HistoriqueDemandeDocument> {
       _texte(demande, ['assistantPostnom']),
       _texte(demande, ['assistantPrenom']),
     ].where((element) => element.isNotEmpty).join(' ');
+    final estDemandeAssistee =
+        _texte(demande, ['demandeurType']).toLowerCase().contains('assist') ||
+            assistantComplet.isNotEmpty;
+    final sourceProcuration = serveur ?? demande;
+    final hasProcuration = sourceProcuration['hasProcuration'] == true ||
+        demande['hasProcuration'] == true;
+    final procurationNom = _texte(sourceProcuration, ['procurationNom']);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -534,6 +541,13 @@ class _HistoriqueDemandeDocument extends State<HistoriqueDemandeDocument> {
                         "Déposée en assistance par",
                         "$assistantComplet"
                             "${_texte(demande, ['assistantAffinite']).isEmpty ? '' : ' (${_texte(demande, ['assistantAffinite'])})'}",
+                      ),
+                    if (estDemandeAssistee)
+                      _ligneDetail(
+                        "Procuration",
+                        hasProcuration
+                            ? "Jointe${procurationNom.isEmpty ? '' : ' : $procurationNom'}"
+                            : "Non jointe",
                       ),
                   ],
                 ),

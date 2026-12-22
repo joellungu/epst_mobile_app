@@ -54,7 +54,7 @@ class DemandeDocumentController extends GetxController {
   faireUneDemande(Map map) async {
     var box = GetStorage();
 
-    print(map); //http.
+    print("Envoi demande document: ${map.keys.toList()}"); //http.
     //Response response = await requete.postE("identification/demande", map);
     var response = await http.post(
         Uri.parse("${Connexion.lien}documentscolaire/enregistrement"),
@@ -71,6 +71,7 @@ class DemandeDocumentController extends GetxController {
       print(e);
       List l = box.read("historique_document") ?? [];
       e['photo'] = "";
+      e['procuration'] = "";
       l.add(e);
       box.write("historique_document", l);
       Get.back();
@@ -121,7 +122,7 @@ class DemandeDocumentController extends GetxController {
   faireUneDemandeDiplome(Map map) async {
     var box = GetStorage();
 
-    print(map); //http.
+    print("Envoi demande document: ${map.keys.toList()}"); //http.
     //Response response = await requete.postE("identification/demande", map);
     var response =
         await http.post(Uri.parse("${Connexion.lien}diplome/enregistrement"),
@@ -138,6 +139,7 @@ class DemandeDocumentController extends GetxController {
       print(e);
       List l = box.read("historique_document") ?? [];
       e['photo'] = "";
+      e['procuration'] = "";
       l.add(e);
       box.write("historique_document", l);
       Get.back();

@@ -9,6 +9,7 @@ import 'package:epst_app/vues/ige/recherche_annee.dart';
 import 'package:epst_app/vues/ige/recherche_ecole.dart';
 import 'package:epst_app/widgets/demande_form_style.dart';
 import 'package:epst_app/widgets/paiement.dart';
+import 'package:epst_app/widgets/procuration_section.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -43,6 +44,7 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
   final TextEditingController assistantPrenom = TextEditingController();
   final TextEditingController assistantTelephone = TextEditingController();
   String? demandeurMode = "Pour moi-même";
+  ProcurationDocument? procuration;
   String affiniteAssistant = "Parents";
   final List<String> affinitesAssistant = [
     "Parents",
@@ -494,6 +496,25 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
                 },
               ),
             ],
+            if (demandeurMode == "En assistance") ...[
+              const SizedBox(height: 12),
+              ProcurationSection(
+                procuration: procuration,
+                onChoisirPhoto: () async {
+                  final choix = await choisirPhotoProcuration(context);
+                  if (choix != null && mounted) {
+                    setState(() => procuration = choix);
+                  }
+                },
+                onChoisirPdf: () async {
+                  final choix = await choisirPdfProcuration();
+                  if (choix != null && mounted) {
+                    setState(() => procuration = choix);
+                  }
+                },
+                onRetirer: () => setState(() => procuration = null),
+              ),
+            ],
             const SizedBox(height: 16),
             const DemandeTitreSection(
               titre: "Photo de l'élève",
@@ -723,6 +744,12 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
                     "Erreur",
                     "Veuillez renseigner le nom, post-nom, prénom et téléphone de l'assistant",
                   );
+                } else if (demandeurMode == "En assistance" &&
+                    procuration == null) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez joindre une procuration (photo ou PDF) pour une demande déposée par un tiers",
+                  );
                 } else if (ecole.value["ecole"] == null ||
                     "${ecole.value["ecole"]}".trim().isEmpty) {
                   messageErreur("Erreur", "Veuillez selectionner une école");
@@ -801,6 +828,15 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
                           : "",
                       "assistantAffinite": demandeurMode == "En assistance"
                           ? affiniteAssistant
+                          : "",
+                      "procuration": demandeurMode == "En assistance"
+                          ? procuration?.bytes
+                          : null,
+                      "procurationExt": demandeurMode == "En assistance"
+                          ? (procuration?.ext ?? "")
+                          : "",
+                      "procurationNom": demandeurMode == "En assistance"
+                          ? (procuration?.nom ?? "")
                           : "",
                     };
                     final double prix = _prixTotalDocument(type.value);
