@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:epst_app/main.dart';
+import 'package:epst_app/utils/connexion.dart';
 import 'package:epst_app/vues/ige/recherche_annee.dart';
 import 'package:epst_app/vues/ige/recherche_ecole.dart';
 import 'package:epst_app/widgets/demande_form_style.dart';
@@ -37,23 +38,39 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
   TextEditingController telephone = TextEditingController();
   TextEditingController adresse = TextEditingController();
   TextEditingController lieu_de_naissance = TextEditingController();
+  final TextEditingController assistantNom = TextEditingController();
+  final TextEditingController assistantPostnom = TextEditingController();
+  final TextEditingController assistantPrenom = TextEditingController();
+  final TextEditingController assistantTelephone = TextEditingController();
+  String? demandeurMode = "Pour moi-même";
+  String affiniteAssistant = "Parents";
+  final List<String> affinitesAssistant = [
+    "Parents",
+    "Amis",
+    "Collègue",
+    "Voisin",
+    "Connaissance",
+    "Autre",
+  ];
+  Map<String, double> tarifsDocuments = {};
   List genres = ["Homme", "Femme"];
   int genre = 0;
   //
   List types = [
-    "Diplôme d'etat",
-    "Diplôme d'aptitude profesionnel",
+    "Attestation d'équivalence",
+    "Attestation de non délivrance de diplôme",
+    "Attestation reussite (EXETAT)",
+    "Brevet de spécialisation professionnelle et pédagogique",
     "Brevet professionnel",
     "Bulletin scolaire",
+    "Certificat d'aptitude professionnelle en enseignement",
     "Certificat d'étude primaire",
-    "Note d'acquis de droit",
-    "Attestation reussite (EXETAT)",
-    "Attestation de N.D.D",
-    "Releve de côtes",
-    "Performance par épreuve et par établissement",
-    "Attestation d'équivalence",
     "Certificat de réussite à l'examen d'état",
-    "Attestation de non délivrance de diplôme",
+    "Diplôme d'aptitude professionnelle",
+    "Diplôme d'etat",
+    "Note d'acquis de droit",
+    "Performance par épreuve et par établissement",
+    "Releve de côtes",
   ];
   static const Set<String> _documentsNonPayants = {
     "Performance par épreuve et par établissement",
@@ -67,9 +84,19 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
   }
 
   double _prixTotalDocument(int index) {
+    if (index >= 0 && index < types.length) {
+      final tarif = tarifsDocuments["${types[index]}"];
+      if (tarif != null) return tarif;
+    }
     final double prixBase =
         _estDocumentNonPayant(index) ? 0 : _prixDocumentPayant;
     return prixBase + _fraisTransfertMaintenance;
+  }
+
+  Future<void> _chargerTarifsDocuments() async {
+    final tarifs = await Connexion.getTarifsDocuments();
+    if (!mounted || tarifs.isEmpty) return;
+    setState(() => tarifsDocuments = tarifs);
   }
   //
   List listeOptions = [
@@ -253,7 +280,7 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
         listeDistrict.add("${element['d']}");
       }
     }
-    //
+    _chargerTarifsDocuments();
   }
 
   @override
@@ -409,6 +436,64 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
             ),
             const SizedBox(height: 10),
             champDemande(adresse, "Adresse", Icons.home_outlined),
+            const SizedBox(height: 16),
+            const DemandeTitreSection(
+              titre: "Déposant de la demande",
+              icon: Icons.person_search_outlined,
+            ),
+            const SizedBox(height: 10),
+            choixDemande(
+              label: "Qui dépose la demande ?",
+              valeurs: const ["Pour moi-même", "En assistance"],
+              selection: demandeurMode,
+              onSelected: (valeur) {
+                setState(() => demandeurMode = valeur);
+              },
+            ),
+            if (demandeurMode == "En assistance") ...[
+              const SizedBox(height: 12),
+              champDemande(
+                assistantNom,
+                "Nom de l'assistant",
+                Icons.person,
+              ),
+              const SizedBox(height: 10),
+              champDemande(
+                assistantPostnom,
+                "Post-nom de l'assistant",
+                Icons.person_outline,
+              ),
+              const SizedBox(height: 10),
+              champDemande(
+                assistantPrenom,
+                "Prénom de l'assistant",
+                Icons.badge_outlined,
+              ),
+              const SizedBox(height: 10),
+              champDemande(
+                assistantTelephone,
+                "Numéro de téléphone de l'assistant",
+                Icons.phone,
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 10),
+              dropdownDemande<String>(
+                label: "Affinité",
+                icon: Icons.people_outline,
+                value: affiniteAssistant,
+                items: affinitesAssistant
+                    .map((valeur) => DropdownMenuItem<String>(
+                          value: valeur,
+                          child: Text(valeur),
+                        ))
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() => affiniteAssistant = value);
+                  }
+                },
+              ),
+            ],
             const SizedBox(height: 16),
             const DemandeTitreSection(
               titre: "Photo de l'élève",
@@ -624,6 +709,20 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
                   );
                 } else if (adresse.text.isEmpty) {
                   messageErreur("Erreur", "Veuillez entrer une adresse");
+                } else if (demandeurMode == null || demandeurMode!.isEmpty) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez préciser qui dépose la demande",
+                  );
+                } else if (demandeurMode == "En assistance" &&
+                    (assistantNom.text.trim().isEmpty ||
+                        assistantPostnom.text.trim().isEmpty ||
+                        assistantPrenom.text.trim().isEmpty ||
+                        assistantTelephone.text.trim().isEmpty)) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez renseigner le nom, post-nom, prénom et téléphone de l'assistant",
+                  );
                 } else if (ecole.value["ecole"] == null ||
                     "${ecole.value["ecole"]}".trim().isEmpty) {
                   messageErreur("Erreur", "Veuillez selectionner une école");
@@ -685,6 +784,24 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
                       "valider": 0,
                       "type": 1,
                       "matricule": "",
+                      "demandeurType": demandeurMode == "En assistance"
+                          ? "assiste"
+                          : "lui_meme",
+                      "assistantNom": demandeurMode == "En assistance"
+                          ? assistantNom.text.trim()
+                          : "",
+                      "assistantPostnom": demandeurMode == "En assistance"
+                          ? assistantPostnom.text.trim()
+                          : "",
+                      "assistantPrenom": demandeurMode == "En assistance"
+                          ? assistantPrenom.text.trim()
+                          : "",
+                      "assistantTelephone": demandeurMode == "En assistance"
+                          ? assistantTelephone.text.trim()
+                          : "",
+                      "assistantAffinite": demandeurMode == "En assistance"
+                          ? affiniteAssistant
+                          : "",
                     };
                     final double prix = _prixTotalDocument(type.value);
                     showDialog(

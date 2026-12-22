@@ -241,6 +241,55 @@ class Connexion {
   }
 
   //
+  static Future<Map<String, double>> getTarifsDocuments() async {
+    final tarifs = <String, double>{};
+    try {
+      final url = Uri.parse("${lien}documentscolaire/tarifs");
+      final response = await http.get(url);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final dynamic decoded = json.decode(utf8.decode(response.bodyBytes));
+        if (decoded is List) {
+          for (final element in decoded) {
+            if (element is! Map) continue;
+            final type = '${element['typeDocument'] ?? element['type'] ?? ''}'.trim();
+            final rawPrix = element['prix'];
+            final prix = rawPrix is num
+                ? rawPrix.toDouble()
+                : double.tryParse('$rawPrix'.replaceAll(',', '.'));
+            if (type.isNotEmpty && prix != null && prix >= 0) {
+              tarifs[type] = prix;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      print("Erreur tarifs documents: $e");
+    }
+    return tarifs;
+  }
+
+  //
+  static Future<List<String>> getThematiquesPlainte() async {
+    final themes = <String>[];
+    try {
+      final url = Uri.parse("${lien}plainte/thematiques");
+      final response = await http.get(url);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final dynamic decoded = json.decode(utf8.decode(response.bodyBytes));
+        if (decoded is List) {
+          for (final element in decoded) {
+            final libelle = '$element'.trim();
+            if (libelle.isNotEmpty) themes.add(libelle);
+          }
+        }
+      }
+    } catch (e) {
+      print("Erreur thematiques plainte: $e");
+    }
+    return themes;
+  }
+
+  //
   static Future<Map<String, dynamic>> getMagasin(String id) async {
     Map<String, dynamic> t = {};
     //

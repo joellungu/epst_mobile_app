@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:epst_app/models/historiquedb.dart';
+import 'package:epst_app/utils/connexion.dart';
 import 'package:epst_app/utils/depotcontroler.dart';
 import 'package:epst_app/vues/reference.dart';
 import 'package:epst_app/vues/plainte/transsfere.dart';
@@ -37,10 +38,24 @@ class _DepotPlainte extends State<DepotPlainte> {
   final TextEditingController emailC = TextEditingController();
   final TextEditingController etablissementC = TextEditingController();
   final TextEditingController messageC = TextEditingController();
+  final TextEditingController assistantNomC = TextEditingController();
+  final TextEditingController assistantPostnomC = TextEditingController();
+  final TextEditingController assistantPrenomC = TextEditingController();
+  final TextEditingController assistantTelephoneC = TextEditingController();
 
   // Profil / sexe
   String? sexe;
   String? profil;
+  String? demandeurMode = "Pour moi-même";
+  String affiniteAssistant = "Parents";
+  final List<String> affinitesAssistant = [
+    "Parents",
+    "Amis",
+    "Collègue",
+    "Voisin",
+    "Connaissance",
+    "Autre",
+  ];
 
   // Géolocalisation
   Position? position;
@@ -133,14 +148,14 @@ class _DepotPlainte extends State<DepotPlainte> {
   //
   List listeFichierSave = [];
   //
-  List listeTiquet = [
+  List<String> listeTiquet = [
     "Gratuité de l'enseignement",
     "Violences basées sur le genre",
-    "Diplome d'état",
+    "Diplôme d'état",
     "Examen d'état",
     "TENAFEP",
     "TENASOP",
-    "Mesure diciplinaire",
+    "Mesure disciplinaire",
     "Suspension",
     "Salaire ou prime",
     "Corruption",
@@ -151,6 +166,21 @@ class _DepotPlainte extends State<DepotPlainte> {
   DepotController depotController = Get.find();
   //
   final Color _primaire = const Color(0xFF0D47A1);
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerThematiques();
+  }
+
+  Future<void> _chargerThematiques() async {
+    final themes = await Connexion.getThematiquesPlainte();
+    if (!mounted || themes.isEmpty) return;
+    setState(() {
+      listeTiquet = themes;
+      if (a >= listeTiquet.length) a = 0;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -246,6 +276,57 @@ class _DepotPlainte extends State<DepotPlainte> {
                 },
               ),
               const SizedBox(height: 20),
+              _titreSection("Déposant de la plainte", Icons.person_search_outlined),
+              const SizedBox(height: 10),
+              _choix(
+                label: "Qui dépose la plainte ?",
+                valeurs: const ["Pour moi-même", "En assistance"],
+                selection: demandeurMode,
+                onSelected: (v) {
+                  setState(() => demandeurMode = v);
+                },
+              ),
+              if (demandeurMode == "En assistance") ...[
+                const SizedBox(height: 12),
+                _champ(assistantNomC, "Nom de l'assistant", Icons.person),
+                const SizedBox(height: 10),
+                _champ(
+                  assistantPostnomC,
+                  "Post-nom de l'assistant",
+                  Icons.person_outline,
+                ),
+                const SizedBox(height: 10),
+                _champ(
+                  assistantPrenomC,
+                  "Prénom de l'assistant",
+                  Icons.badge_outlined,
+                ),
+                const SizedBox(height: 10),
+                _champ(
+                  assistantTelephoneC,
+                  "Téléphone de l'assistant",
+                  Icons.phone,
+                  keyboardType: TextInputType.phone,
+                ),
+                const SizedBox(height: 10),
+                _dropdown<String>(
+                  label: "Affinité",
+                  prefix: Icons.people_outline,
+                  value: affiniteAssistant,
+                  items: affinitesAssistant
+                      .map((valeur) => DropdownMenuItem<String>(
+                            value: valeur,
+                            child: Text(valeur),
+                          ))
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => affiniteAssistant = value);
+                    }
+                  },
+                ),
+              ],
+              const SizedBox(height: 20),
               _titreSection("Localisation", Icons.location_on_outlined),
               const SizedBox(height: 10),
               _dropdown<int>(
@@ -292,7 +373,7 @@ class _DepotPlainte extends State<DepotPlainte> {
                 },
               ),
               const SizedBox(height: 20),
-              _titreSection("Géolocalisation (optionnel)", Icons.my_location),
+              _titreSection("Géolocalisation (obligatoire)", Icons.my_location),
               const SizedBox(height: 10),
               _carteGeolocalisation(),
               const SizedBox(height: 20),
@@ -663,14 +744,6 @@ class _DepotPlainte extends State<DepotPlainte> {
                     ),
                   ),
                 ),
-                if (position != null)
-                  IconButton(
-                    tooltip: "Retirer la position",
-                    onPressed: () {
-                      setState(() => position = null);
-                    },
-                    icon: const Icon(Icons.close, size: 20),
-                  ),
               ],
             ),
             const SizedBox(height: 10),
@@ -700,9 +773,17 @@ class _DepotPlainte extends State<DepotPlainte> {
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              "Votre position n'est récupérée qu'avec votre accord.",
-              style: TextStyle(fontSize: 11, color: Colors.black45),
+            Text(
+              position == null
+                  ? "La géolocalisation est obligatoire pour envoyer une plainte. Appuyez sur « Obtenir ma position »."
+                  : "Position enregistrée. Elle est obligatoire pour envoyer la plainte.",
+              style: TextStyle(
+                fontSize: 11,
+                color: position == null
+                    ? Colors.red.shade700
+                    : Colors.green.shade700,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -719,8 +800,8 @@ class _DepotPlainte extends State<DepotPlainte> {
           title: const Text("Géolocalisation"),
           content: const Text(
             "Autorisez-vous l'application à récupérer votre position afin de "
-            "localiser le lieu de la plainte ? Cette information reste "
-            "optionnelle.",
+            "localiser le lieu de la plainte ? Cette information est "
+            "obligatoire pour envoyer la plainte.",
           ),
           actions: [
             TextButton(
@@ -821,10 +902,27 @@ class _DepotPlainte extends State<DepotPlainte> {
       messageErreur("Erreur", "Veuillez saisir une adresse email valide");
     } else if (profil == null) {
       messageErreur("Erreur", "Veuillez choisir le profil du plaignant");
+    } else if (demandeurMode == null || demandeurMode!.isEmpty) {
+      messageErreur("Erreur", "Veuillez préciser qui dépose la plainte");
+    } else if (demandeurMode == "En assistance" &&
+        (assistantNomC.text.trim().isEmpty ||
+            assistantPostnomC.text.trim().isEmpty ||
+            assistantPrenomC.text.trim().isEmpty ||
+            assistantTelephoneC.text.trim().isEmpty)) {
+      messageErreur(
+        "Erreur",
+        "Veuillez renseigner le nom, post-nom, prénom et téléphone de l'assistant",
+      );
     } else if (listeProvinceEducation.isEmpty) {
       messageErreur("Erreur", "Veuillez choisir une province éducation");
     } else if (messageC.text.trim().isEmpty) {
       messageErreur("Erreur", "Veuillez remplir le champ message");
+    } else if (position == null ||
+        (position!.latitude == 0 && position!.longitude == 0)) {
+      messageErreur(
+        "Géolocalisation obligatoire",
+        "Veuillez obtenir votre position avant d'envoyer la plainte.",
+      );
     } else {
       final envoyeur =
           "${nomC.text.trim()} ${postnomC.text.trim()} ${prenomC.text.trim()}"
@@ -859,6 +957,24 @@ class _DepotPlainte extends State<DepotPlainte> {
           "province_education": provinceEducation,
           "latitude": position?.latitude ?? 0.0,
           "longitude": position?.longitude ?? 0.0,
+          "demandeurType": demandeurMode == "En assistance"
+              ? "assiste"
+              : "lui_meme",
+          "assistantNom": demandeurMode == "En assistance"
+              ? assistantNomC.text.trim()
+              : "",
+          "assistantPostnom": demandeurMode == "En assistance"
+              ? assistantPostnomC.text.trim()
+              : "",
+          "assistantPrenom": demandeurMode == "En assistance"
+              ? assistantPrenomC.text.trim()
+              : "",
+          "assistantTelephone": demandeurMode == "En assistance"
+              ? assistantTelephoneC.text.trim()
+              : "",
+          "assistantAffinite": demandeurMode == "En assistance"
+              ? affiniteAssistant
+              : "",
           "envoyer": "oui"
         };
 
@@ -906,6 +1022,24 @@ class _DepotPlainte extends State<DepotPlainte> {
           "province_education": provinceEducation,
           "latitude": position?.latitude ?? 0.0,
           "longitude": position?.longitude ?? 0.0,
+          "demandeurType": demandeurMode == "En assistance"
+              ? "assiste"
+              : "lui_meme",
+          "assistantNom": demandeurMode == "En assistance"
+              ? assistantNomC.text.trim()
+              : "",
+          "assistantPostnom": demandeurMode == "En assistance"
+              ? assistantPostnomC.text.trim()
+              : "",
+          "assistantPrenom": demandeurMode == "En assistance"
+              ? assistantPrenomC.text.trim()
+              : "",
+          "assistantTelephone": demandeurMode == "En assistance"
+              ? assistantTelephoneC.text.trim()
+              : "",
+          "assistantAffinite": demandeurMode == "En assistance"
+              ? affiniteAssistant
+              : "",
           "envoyer": "non"
         };
 
@@ -951,8 +1085,14 @@ class _DepotPlainte extends State<DepotPlainte> {
     emailC.clear();
     etablissementC.clear();
     messageC.clear();
+    assistantNomC.clear();
+    assistantPostnomC.clear();
+    assistantPrenomC.clear();
+    assistantTelephoneC.clear();
     sexe = null;
     profil = null;
+    demandeurMode = "Pour moi-même";
+    affiniteAssistant = "Parents";
     a = 0;
     p = 0;
     pe = 0;

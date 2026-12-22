@@ -71,6 +71,25 @@ class _HistoriqueSend extends State<HistoriqueSend> {
           _info("Province", "${widget.pl['province'] ?? ''}"),
           _info("Province éducation", "${widget.pl['province_education'] ?? ''}"),
           _info("Géolocalisation", _geolocalisation()),
+          _info(
+            "Déposant",
+            "${widget.pl['demandeurType'] ?? ''}".toLowerCase() == 'assiste'
+                ? "Se fait assister"
+                : "Lui-même",
+          ),
+          if ("${widget.pl['demandeurType'] ?? ''}".toLowerCase() ==
+              'assiste') ...[
+            _info(
+              "Assistant",
+              "${widget.pl['assistantNom'] ?? ''} ${widget.pl['assistantPostnom'] ?? ''} ${widget.pl['assistantPrenom'] ?? ''}"
+                  .trim(),
+            ),
+            _info(
+              "Téléphone assistant",
+              "${widget.pl['assistantTelephone'] ?? ''}",
+            ),
+            _info("Affinité", "${widget.pl['assistantAffinite'] ?? ''}"),
+          ],
           _info("Message", "\n${widget.pl['message'] ?? ''}"),
           Container(
             height: 50,

@@ -4,15 +4,19 @@ import 'package:get/get.dart';
 
 class RechercheAnnee extends SearchDelegate {
   List<String> liste_annee = [];
-  int a1 = 1900;
-  int a2 = 1901;
 
   RechercheAnnee() {
-    for (int i = 0; i < 400; i++) {
-      liste_annee.add("$a1-$a2");
-      a1++;
-      a2++;
-    }
+    liste_annee = _genererAnneesDepuis1967();
+  }
+
+  /// Genere la liste a chaque ouverture a partir de l'horloge de l'appareil :
+  /// l'annee maximale s'incremente donc automatiquement chaque annee.
+  static List<String> _genererAnneesDepuis1967({DateTime? maintenant}) {
+    final anneeCourante = (maintenant ?? DateTime.now()).year;
+    return [
+      for (int annee = anneeCourante; annee >= 1967; annee--)
+        "$annee-${annee + 1}",
+    ];
   }
   @override
   List<Widget>? buildActions(BuildContext context) {

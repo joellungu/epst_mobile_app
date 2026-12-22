@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:epst_app/main.dart';
+import 'package:epst_app/utils/connexion.dart';
 import 'package:epst_app/vues/ige/recherche_annee.dart';
 import 'package:epst_app/vues/ige/recherche_ecole.dart';
 import 'package:epst_app/widgets/demande_form_style.dart';
@@ -29,13 +30,15 @@ class DemandeDocumentsSimple extends StatefulWidget {
 
 class _DemandeDocument extends State<DemandeDocumentsSimple> {
   List types = [
-    "Diplôme d'etat",
-    "Diplôme d'aptitude profesionnel",
-    "Brevet professionnel",
-    "Attestation reussite (EXETAT)",
     "Attestation d'équivalence",
-    "Certificat de réussite à l'examen d'état",
     "Attestation de non délivrance de diplôme",
+    "Attestation reussite (EXETAT)",
+    "Brevet de spécialisation professionnelle et pédagogique",
+    "Brevet professionnel",
+    "Certificat d'aptitude professionnelle en enseignement",
+    "Certificat de réussite à l'examen d'état",
+    "Diplôme d'aptitude professionnelle",
+    "Diplôme d'etat",
   ];
   RxInt type = 0.obs;
   //
@@ -121,6 +124,21 @@ class _DemandeDocument extends State<DemandeDocumentsSimple> {
   DateTime? d;
   //
   TextEditingController code = TextEditingController();
+  final TextEditingController assistantNom = TextEditingController();
+  final TextEditingController assistantPostnom = TextEditingController();
+  final TextEditingController assistantPrenom = TextEditingController();
+  final TextEditingController assistantTelephone = TextEditingController();
+  String? demandeurMode = "Pour moi-même";
+  String affiniteAssistant = "Parents";
+  final List<String> affinitesAssistant = [
+    "Parents",
+    "Amis",
+    "Collègue",
+    "Voisin",
+    "Connaissance",
+    "Autre",
+  ];
+  Map<String, double> tarifsDocuments = {};
   bool _showPaymentNotice = true;
   bool _isPaymentNoticeExpanded = true;
   //
@@ -131,7 +149,24 @@ class _DemandeDocument extends State<DemandeDocumentsSimple> {
     //
 
     listeDistrict.clear();
+    _chargerTarifsDocuments();
     //
+  }
+
+  Future<void> _chargerTarifsDocuments() async {
+    final tarifs = await Connexion.getTarifsDocuments();
+    if (!mounted || tarifs.isEmpty) return;
+    setState(() => tarifsDocuments = tarifs);
+  }
+
+  double _prixDocument(int index) {
+    if (index >= 0 && index < types.length) {
+      final tarif = tarifsDocuments["${types[index]}"];
+      if (tarif != null) return tarif;
+    }
+    final estNonPayant =
+        types[index] == "Performance par épreuve et par établissement";
+    return estNonPayant ? 1.0 : 8.0;
   }
 
   //
@@ -236,28 +271,91 @@ class _DemandeDocument extends State<DemandeDocumentsSimple> {
               ),
             ),
             const SizedBox(height: 20),
+            const DemandeTitreSection(
+              titre: "Déposant de la demande",
+              icon: Icons.person_search_outlined,
+            ),
+            const SizedBox(height: 10),
+            choixDemande(
+              label: "Qui dépose la demande ?",
+              valeurs: const ["Pour moi-même", "En assistance"],
+              selection: demandeurMode,
+              onSelected: (valeur) {
+                setState(() => demandeurMode = valeur);
+              },
+            ),
+            if (demandeurMode == "En assistance") ...[
+              const SizedBox(height: 12),
+              champDemande(
+                assistantNom,
+                "Nom de l'assistant",
+                Icons.person,
+              ),
+              const SizedBox(height: 10),
+              champDemande(
+                assistantPostnom,
+                "Post-nom de l'assistant",
+                Icons.person_outline,
+              ),
+              const SizedBox(height: 10),
+              champDemande(
+                assistantPrenom,
+                "Prénom de l'assistant",
+                Icons.badge_outlined,
+              ),
+              const SizedBox(height: 10),
+              champDemande(
+                assistantTelephone,
+                "Numéro de téléphone de l'assistant",
+                Icons.phone,
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 10),
+              dropdownDemande<String>(
+                label: "Affinité",
+                icon: Icons.people_outline,
+                value: affiniteAssistant,
+                items: affinitesAssistant
+                    .map((valeur) => DropdownMenuItem<String>(
+                          value: valeur,
+                          child: Text(valeur),
+                        ))
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() => affiniteAssistant = value);
+                  }
+                },
+              ),
+            ],
+            const SizedBox(height: 20),
             boutonPrincipalDemande(
               label: "Envoyer la demande",
               icon: Icons.send,
               onPressed: () async {
+                if (demandeurMode == null || demandeurMode!.isEmpty) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez préciser qui dépose la demande",
+                  );
+                  return;
+                }
+                if (demandeurMode == "En assistance" &&
+                    (assistantNom.text.trim().isEmpty ||
+                        assistantPostnom.text.trim().isEmpty ||
+                        assistantPrenom.text.trim().isEmpty ||
+                        assistantTelephone.text.trim().isEmpty)) {
+                  messageErreur(
+                    "Erreur",
+                    "Veuillez renseigner le nom, post-nom, prénom et téléphone de l'assistant",
+                  );
+                  return;
+                }
                 var connectivityResult =
                     await (Connectivity().checkConnectivity());
                 if (connectivityResult
                         .contains(ConnectivityResult.mobile) ||
                     connectivityResult.contains(ConnectivityResult.wifi)) {
-                  Get.dialog(Center(
-                    child: Container(
-                      height: 40,
-                      width: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 7,
-                      ),
-                    ),
-                  ));
                   DateTime d2 = DateTime.now();
                   Map<String, dynamic> formulaireD = {
                     "annee": annee.value,
@@ -267,8 +365,52 @@ class _DemandeDocument extends State<DemandeDocumentsSimple> {
                     "documenrDemande": types[type.value],
                     "codePaiement": "",
                     "matricule": code.text,
+                    "demandeurType": demandeurMode == "En assistance"
+                        ? "assiste"
+                        : "lui_meme",
+                    "assistantNom": demandeurMode == "En assistance"
+                        ? assistantNom.text.trim()
+                        : "",
+                    "assistantPostnom": demandeurMode == "En assistance"
+                        ? assistantPostnom.text.trim()
+                        : "",
+                    "assistantPrenom": demandeurMode == "En assistance"
+                        ? assistantPrenom.text.trim()
+                        : "",
+                    "assistantTelephone": demandeurMode == "En assistance"
+                        ? assistantTelephone.text.trim()
+                        : "",
+                    "assistantAffinite": demandeurMode == "En assistance"
+                        ? affiniteAssistant
+                        : "",
                   };
-                  send(formulaireD);
+                  final double prix = _prixDocument(type.value);
+                  showDialog(
+                    context: context,
+                    builder: (c) {
+                      return Material(
+                        color: Colors.transparent,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(15),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            height: 300,
+                            width: 270,
+                            child: PayementMethode(
+                              formulaireD,
+                              prix,
+                              send,
+                              types[type.value],
+                              "document",
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
                 }
               },
             ),
