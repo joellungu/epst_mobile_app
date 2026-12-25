@@ -16,7 +16,7 @@ class Historique {
     //await deleteDatabase(path1);
 
     // open the database
-    database = await openDatabase(path1, version: 3,
+    database = await openDatabase(path1, version: 4,
         onCreate: (Database db, int version) async {
       // When creating the db, create the table
       await db.execute("""CREATE TABLE historique 
@@ -41,7 +41,13 @@ class Historique {
           profil VARCHAR,
           province_education VARCHAR,
           latitude REAL,
-          longitude REAL
+          longitude REAL,
+          demandeurType VARCHAR,
+          assistantNom VARCHAR,
+          assistantPostnom VARCHAR,
+          assistantPrenom VARCHAR,
+          assistantTelephone VARCHAR,
+          assistantAffinite VARCHAR
         )""");
     }, onUpgrade: (Database db, int oldVersion, int newVersion) async {
       // Migration de la version 1 vers la version 2 : nouvelles colonnes MGP
@@ -60,6 +66,21 @@ class Historique {
       if (oldVersion < 3) {
         await db.execute("ALTER TABLE historique ADD COLUMN latitude REAL");
         await db.execute("ALTER TABLE historique ADD COLUMN longitude REAL");
+      }
+      // Migration de la version 3 vers la version 4 : déposant / assistant
+      if (oldVersion < 4) {
+        await db.execute(
+            "ALTER TABLE historique ADD COLUMN demandeurType VARCHAR");
+        await db.execute(
+            "ALTER TABLE historique ADD COLUMN assistantNom VARCHAR");
+        await db.execute(
+            "ALTER TABLE historique ADD COLUMN assistantPostnom VARCHAR");
+        await db.execute(
+            "ALTER TABLE historique ADD COLUMN assistantPrenom VARCHAR");
+        await db.execute(
+            "ALTER TABLE historique ADD COLUMN assistantTelephone VARCHAR");
+        await db.execute(
+            "ALTER TABLE historique ADD COLUMN assistantAffinite VARCHAR");
       }
     });
     return database;

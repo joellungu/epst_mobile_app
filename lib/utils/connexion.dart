@@ -51,7 +51,11 @@ class Connexion {
         return "0";
       } else {
         //
-        db.insert("historique", utilisateur);
+        try {
+          await db.insert("historique", utilisateur);
+        } catch (e) {
+          print("Erreur sauvegarde historique locale: $e");
+        }
         //
         return "${r["save"]}";
       }

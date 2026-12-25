@@ -1048,7 +1048,11 @@ class _DepotPlainte extends State<DepotPlainte> {
         Historique historique = Historique();
         //
         Database db = await historique.openDB();
-        db.insert("historique", utilisateur);
+        try {
+          await db.insert("historique", utilisateur);
+        } catch (e) {
+          print("Erreur sauvegarde historique locale: $e");
+        }
         // Très important pour envoyer les fichiers plus tard : paths uniquement
         box.write(ref, listeFichierSave);
         //
