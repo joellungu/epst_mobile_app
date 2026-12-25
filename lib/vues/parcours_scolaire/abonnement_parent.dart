@@ -1,11 +1,11 @@
 import 'dart:convert';
 
-import 'package:epst_app/utils/connexion.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:smart_keslassi_parent/utils/paiement_controller.dart';
+import 'package:smart_keslassi_parent/utils/environnement.dart';
 import 'package:smart_keslassi_parent/utils/payement.dart';
 
 enum StatutAbonnement { actif, absent, inconnu }
@@ -17,7 +17,7 @@ enum StatutAbonnement { actif, absent, inconnu }
 class AbonnementParent {
   AbonnementParent._();
 
-  static final GetStorage _box = GetStorage();
+  static final GetStorage _box = boiteParent();
 
   static String _cle(Map eleve) =>
       "abonnementParent${eleve['numeroIdentifiant']}${eleve['anneescolaire']}";
@@ -33,7 +33,7 @@ class AbonnementParent {
       );
       final String annee = Uri.encodeComponent("${eleve['anneescolaire']}");
       final response = await http
-          .get(Uri.parse("${Connexion.lien2}abonnements/$matricule/$annee"))
+          .get(Uri.parse("${EnvironnementParent.urlServeur}abonnements/$matricule/$annee"))
           .timeout(const Duration(seconds: 20));
       if (response.statusCode == 404) return StatutAbonnement.absent;
       if (response.statusCode != 200) return StatutAbonnement.inconnu;

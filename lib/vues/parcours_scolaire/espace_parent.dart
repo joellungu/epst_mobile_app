@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:epst_app/utils/connexion.dart';
 import 'package:epst_app/vues/parcours_scolaire/abonnement_parent.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -8,6 +7,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:smart_keslassi_parent/pages/eleves/anneescolaire.dart';
 import 'package:smart_keslassi_parent/pages/eleves/conduite.dart';
+import 'package:smart_keslassi_parent/utils/environnement.dart';
 import 'package:smart_keslassi_parent/pages/eleves/cours_points/periode.dart';
 import 'package:smart_keslassi_parent/pages/eleves/frais/frais.dart';
 import 'package:smart_keslassi_parent/pages/eleves/presence.dart';
@@ -26,7 +26,7 @@ class EspaceParent extends StatefulWidget {
 }
 
 class _EspaceParentState extends State<EspaceParent> {
-  final GetStorage box = GetStorage();
+  final GetStorage box = boiteParent();
   final RxList<Map> eleves = <Map>[].obs;
 
   bool _loading = false;
@@ -109,7 +109,7 @@ class _EspaceParentState extends State<EspaceParent> {
     setState(() => _loading = true);
     try {
       final url = Uri.parse(
-        "${Connexion.lien2}eleve/numeroIdentifiant/${Uri.encodeComponent(identifiant)}",
+        "${EnvironnementParent.urlServeur}eleve/numeroIdentifiant/${Uri.encodeComponent(identifiant)}",
       );
       final response = await http.get(
         url,
@@ -203,6 +203,11 @@ class _EspaceParentState extends State<EspaceParent> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Repere permanent de recette ; rien en production.
+      bottomNavigationBar:
+          EnvironnementParent.estRecette
+              ? const SafeArea(top: false, child: BandeauRecette())
+              : null,
       body: Obx(() {
         if (eleves.isEmpty) {
           return _emptyState();
@@ -455,6 +460,7 @@ class _EspaceEleveState extends State<EspaceEleve> {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Espace élève"),
+        bottom: const BandeauRecette(),
         centerTitle: true,
       ),
       body: ListView(

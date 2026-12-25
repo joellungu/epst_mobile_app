@@ -10,6 +10,7 @@ import 'package:epst_app/vues/sg/sg_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:smart_keslassi_parent/utils/environnement.dart';
 import 'vues/formation/cursus/login/login_enseignant/login_controller.dart';
 import 'vues/identification/identification_controller.dart';
 import 'vues/ige/demande_identification/demande_identification_controller.dart';
@@ -43,6 +44,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   //
   await GetStorage.init();
+  // La recette de l'espace parent range ses données à part.
+  await EnvironnementParent.preparerStockage();
   //
   /*
   HttpClient client = HttpClient()
