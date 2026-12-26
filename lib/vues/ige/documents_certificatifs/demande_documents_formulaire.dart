@@ -336,7 +336,7 @@ class _DemandeDocument extends State<DemandeDocumentsFormulaire> {
             if (_showPaymentNotice) ...[
               Obx(
                 () => PaymentNoticeBanner(
-                  isTransactionOnly: _estDocumentNonPayant(type.value),
+                  prix: _prixTotalDocument(type.value),
                   expanded: _isPaymentNoticeExpanded,
                   onToggle: () {
                     setState(() {

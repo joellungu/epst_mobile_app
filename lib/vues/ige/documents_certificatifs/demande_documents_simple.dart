@@ -221,19 +221,21 @@ class _DemandeDocument extends State<DemandeDocumentsSimple> {
             ),
             const SizedBox(height: 12),
             if (_showPaymentNotice) ...[
-              PaymentNoticeBanner(
-                isTransactionOnly: false,
-                expanded: _isPaymentNoticeExpanded,
-                onToggle: () {
-                  setState(() {
-                    _isPaymentNoticeExpanded = !_isPaymentNoticeExpanded;
-                  });
-                },
-                onClose: () {
-                  setState(() {
-                    _showPaymentNotice = false;
-                  });
-                },
+              Obx(
+                () => PaymentNoticeBanner(
+                  prix: _prixDocument(type.value),
+                  expanded: _isPaymentNoticeExpanded,
+                  onToggle: () {
+                    setState(() {
+                      _isPaymentNoticeExpanded = !_isPaymentNoticeExpanded;
+                    });
+                  },
+                  onClose: () {
+                    setState(() {
+                      _showPaymentNotice = false;
+                    });
+                  },
+                ),
               ),
               const SizedBox(height: 16),
             ],

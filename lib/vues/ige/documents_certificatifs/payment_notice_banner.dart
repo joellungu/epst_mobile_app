@@ -2,20 +2,33 @@ import 'package:flutter/material.dart';
 
 class PaymentNoticeBanner extends StatelessWidget {
   const PaymentNoticeBanner({
-    required this.isTransactionOnly,
+    required this.prix,
     required this.expanded,
     required this.onToggle,
     required this.onClose,
     Key? key,
   }) : super(key: key);
 
-  final bool isTransactionOnly;
+  /// Total demandé au paiement, tel que fixé par l'administration.
+  final double prix;
   final bool expanded;
   final VoidCallback onToggle;
   final VoidCallback onClose;
 
+  static const double fraisMaintenance = 1;
+
+  static String _montant(double valeur) {
+    final nombre = valeur == valeur.roundToDouble()
+        ? '${valeur.toInt()}'
+        : valeur.toStringAsFixed(2).replaceAll('.', ',');
+    return valeur >= 2 ? '$nombre dollars' : '$nombre dollar';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bool isTransactionOnly = prix <= fraisMaintenance;
+    final String total = _montant(prix);
+    final String maintenance = _montant(fraisMaintenance);
     final List<Color> gradientColors = isTransactionOnly
         ? const [Color(0xFFE3F2FD), Color(0xFFBBDEFB)]
         : const [Color(0xFFFFF8E1), Color(0xFFFFECB3)];
@@ -36,14 +49,15 @@ class PaymentNoticeBanner extends StatelessWidget {
     final String title = isTransactionOnly
         ? "Frais de maintenance"
         : "Formulaire payant";
-    final String subtitle = expanded
-        ? (isTransactionOnly
-            ? "1 dollar pour les frais de maintenance"
-            : "Ce formulaire est payant (7 dollar) + 1 dollar pour les frais de maintenance")
-        : (isTransactionOnly ? "1 dollar" : "8 dollar");
+    final String subtitle = !expanded
+        ? total
+        : isTransactionOnly
+            ? "$total pour les frais de maintenance"
+            : "Ce formulaire est payant (${_montant(prix - fraisMaintenance)}) "
+                "+ $maintenance pour les frais de maintenance";
     final String detail = isTransactionOnly
-        ? "Ce document est gratuit, mais 1 dollar est requis pour les frais de maintenance."
-        : "Total à payer : 8 dollar, dont 1 dollar pour les frais de maintenance.";
+        ? "Ce document est gratuit, mais $total est requis pour les frais de maintenance."
+        : "Total à payer : $total, dont $maintenance pour les frais de maintenance.";
 
     return Container(
       decoration: BoxDecoration(
