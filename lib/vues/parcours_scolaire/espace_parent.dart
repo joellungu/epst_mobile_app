@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:smart_keslassi_parent/pages/eleves/anneescolaire.dart';
 import 'package:smart_keslassi_parent/pages/eleves/conduite.dart';
 import 'package:smart_keslassi_parent/utils/environnement.dart';
+import 'package:smart_keslassi_parent/utils/photo_eleve.dart';
 import 'package:smart_keslassi_parent/pages/eleves/cours_points/periode.dart';
 import 'package:smart_keslassi_parent/pages/eleves/frais/frais.dart';
 import 'package:smart_keslassi_parent/pages/eleves/presence.dart';
@@ -233,12 +234,9 @@ class _EspaceParentState extends State<EspaceParent> {
                         horizontal: 12,
                         vertical: 6,
                       ),
-                      leading: CircleAvatar(
-                        backgroundColor: Colors.blue.shade100,
-                        child: Icon(
-                          Icons.school_rounded,
-                          color: Colors.blue.shade700,
-                        ),
+                      leading: PhotoEleve(
+                        eleve['numeroIdentifiant'],
+                        rayon: 22,
                       ),
                       title: Text(
                         _nomComplet(eleve),
@@ -474,11 +472,7 @@ class _EspaceEleveState extends State<EspaceEleve> {
             ),
             child: Row(
               children: [
-                Image.asset(
-                  "assets/logo_min_edu_nc.png",
-                  height: 48,
-                  fit: BoxFit.contain,
-                ),
+                PhotoEleve(eleve['numeroIdentifiant'], rayon: 32),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -515,6 +509,12 @@ class _EspaceEleveState extends State<EspaceEleve> {
                         ),
                     ],
                   ),
+                ),
+                const SizedBox(width: 8),
+                Image.asset(
+                  "assets/logo_min_edu_nc.png",
+                  height: 40,
+                  fit: BoxFit.contain,
                 ),
               ],
             ),
