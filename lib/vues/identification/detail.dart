@@ -574,8 +574,10 @@ class _Details extends State<Details> {
         ],
       ),
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        height: 50,
+        // Garde les boutons au-dessus de la barre de navigation Android.
+        padding: EdgeInsets.fromLTRB(
+            10, 0, 10, MediaQuery.viewPaddingOf(context).bottom),
+        height: 50 + MediaQuery.viewPaddingOf(context).bottom,
         child: Row(
           children: [
             Expanded(

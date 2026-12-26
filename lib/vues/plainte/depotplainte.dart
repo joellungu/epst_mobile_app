@@ -427,31 +427,51 @@ class _DepotPlainte extends State<DepotPlainte> {
                 ),
               ),
               const SizedBox(height: 20),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _primaire,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                onPressed: () => _envoyer(context),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.send),
-                    SizedBox(width: 8),
-                    Text(
-                      "Envoyer la plainte",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+              ListenableBuilder(
+                listenable: Listenable.merge([
+                  nomC,
+                  postnomC,
+                  prenomC,
+                  telephoneC,
+                  emailC,
+                  messageC,
+                  assistantNomC,
+                  assistantPostnomC,
+                  assistantPrenomC,
+                  assistantTelephoneC,
+                ]),
+                builder: (context, _) {
+                  final valide = _formulaireValide;
+                  return ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primaire,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: Colors.grey.shade300,
+                      disabledForegroundColor: Colors.grey.shade600,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                  ],
-                ),
+                    onPressed: valide ? () => _envoyer(context) : null,
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.send),
+                        SizedBox(width: 8),
+                        Text(
+                          "Envoyer la plainte",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
+              const SizedBox(height: 20),
             ],
           ),
         ),
@@ -885,6 +905,29 @@ class _DepotPlainte extends State<DepotPlainte> {
   //============================================================
   // Soumission
   //============================================================
+
+  bool get _formulaireValide {
+    final email = emailC.text.trim();
+    final assistantComplet = demandeurMode != "En assistance" ||
+        (assistantNomC.text.trim().isNotEmpty &&
+            assistantPostnomC.text.trim().isNotEmpty &&
+            assistantPrenomC.text.trim().isNotEmpty &&
+            assistantTelephoneC.text.trim().isNotEmpty);
+    return nomC.text.trim().isNotEmpty &&
+        postnomC.text.trim().isNotEmpty &&
+        prenomC.text.trim().isNotEmpty &&
+        sexe != null &&
+        telephoneC.text.trim().isNotEmpty &&
+        (email.isEmpty || _emailValide(email)) &&
+        profil != null &&
+        demandeurMode != null &&
+        demandeurMode!.isNotEmpty &&
+        assistantComplet &&
+        listeProvinceEducation.isNotEmpty &&
+        messageC.text.trim().isNotEmpty &&
+        position != null &&
+        !(position!.latitude == 0 && position!.longitude == 0);
+  }
 
   Future<void> _envoyer(BuildContext context) async {
     if (nomC.text.trim().isEmpty) {

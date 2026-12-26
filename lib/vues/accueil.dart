@@ -385,9 +385,9 @@ class _Accueil extends State<Accueil> {
         ),
         items: [
           choix("Annonces", "svg/SolarHomeAngleOutline.svg", 0),
-          choix("Administration", "svg/SolarSettingsOutline.svg", 1),
-          choix("Je suis élève", "svg/SolarBook2Outline.svg", 2),
-          choix("Je suis prof", "svg/SolarSquareAcademicCap2Linear.svg", 3),
+          choix("Administration", "svg/IcSharpGroups.svg", 1),
+          choix("Je suis élève", "svg/MaterialSymbolsLightLocalLibraryRounded.svg", 2),
+          choix("Je suis prof", "svg/MaterialSymbolsLightPersonEdit.svg", 3),
           // choix(
           //     "Parcours scolaire", "svg/SolarSquareAcademicCap2Linear.svg", 4),
           choix("Recherche", "HugeiconsSearch01.svg", 5),

@@ -22,8 +22,8 @@ class PolitiqueConfidenciel extends StatelessWidget {
   Widget build(BuildContext context) {
     //
     return Scaffold(
-      body: Padding(
-        padding: EdgeInsets.all(20),
+      body: SafeArea(
+        minimum: const EdgeInsets.all(20),
         child: FutureBuilder(
           future: getPolitique(),
           builder: (c, t) {
@@ -51,10 +51,12 @@ class PolitiqueConfidenciel extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: show
-          ? Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 20,
-              ),
+          // SafeArea : garde les boutons au-dessus de la barre de navigation
+          // Android (affichage bord à bord depuis Android 15).
+          ? SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              child: SizedBox(
               height: 50,
               child: Row(
                 children: [
@@ -129,6 +131,7 @@ class PolitiqueConfidenciel extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
               ),
             )
           : Container(

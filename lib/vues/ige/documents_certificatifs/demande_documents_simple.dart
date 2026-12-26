@@ -237,19 +237,7 @@ class _DemandeDocument extends State<DemandeDocumentsSimple> {
               ),
               const SizedBox(height: 16),
             ],
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F7F5),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Image.asset(
-                "assets/logo_min_edu_nc.png",
-                height: 110,
-                fit: BoxFit.contain,
-              ),
-            ),
-            const SizedBox(height: 16),
+            
             const DemandeTitreSection(
               titre: "Information liée au document",
               icon: Icons.article_outlined,
